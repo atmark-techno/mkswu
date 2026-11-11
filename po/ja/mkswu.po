@@ -275,6 +275,10 @@ msgid "Missing source file: %s"
 msgstr "ソースファイル %s が存在しません。"
 
 #: mkswu
+msgid "Could not get '%s' file size"
+msgstr "'%s' を確認できませんでした。"
+
+#: mkswu
 msgid "Could not generate an iv to encrypt %s"
 msgstr "%s の暗号化の iv を生成できませんでした。"
 

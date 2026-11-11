@@ -207,6 +207,9 @@ msgstr ""
 msgid "Missing source file: %s"
 msgstr ""
 #: mkswu
+msgid "Could not get '%s' file size"
+msgstr ""
+#: mkswu
 msgid "Could not generate an iv to encrypt %s"
 msgstr ""
 #: mkswu

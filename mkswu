@@ -433,6 +433,7 @@ write_entry_stdout() {
 	local file="${file_src##*/}"
 	local file_out="$OUTDIR/$file"
 	local compress="$compress"
+	local decompressed_size=""
 	local install_if="$install_if"
 	shift 2
 	local sha256="" iv="" indent=0 validity file_size
@@ -452,21 +453,31 @@ write_entry_stdout() {
 				# Force decompression through swupdate.
 				# Only gzip and zstd are supported
 				case "$file" in
-				*.gz) compress=zlib;;
-				*.zst) compress=zstd;;
+				*.gz)
+					compress=zlib
+					decompressed_size=$(gzip -d < "$file_src" | wc -c)
+					[ -n "$decompressed_size" ] || error "Could not get '%s' file size" "$file_src"
+					;;
+				*.zst)
+					compress=zstd
+					decompressed_size=$(zstd -d < "$file_src" | wc -c)
+					[ -n "$decompressed_size" ] || error "Could not get '%s' file size" "$file_src"
+					;;
 				*) compress="";;
 				esac
 			else
-				# archive handle will handle it
+				# archive handler will handle it
 				compress=""
 			fi
 			;;
-		*.apk)
+		*.apk|*.sqfs)
 			# already compressed
 			compress=""
 			;;
 		*.zst)
 			compress=zstd
+			decompressed_size=$(zstd -d < "$file" | wc -c)
+			[ -n "$decompressed_size" ] || error "Could not get '%s' file size" "$file"
 			;;
 		*)
 			# do not compress files < 128 bytes
@@ -474,6 +485,8 @@ write_entry_stdout() {
 				compress=""
 			else
 				compress=zstd
+				decompressed_size=$(stat -c %s "$file_src") \
+					|| error "Could not get '%s' file size" "$file_src"
 				file="zst.$file"
 				file_out="$OUTDIR/$file"
 				compress "$file_src" "$file_out"
@@ -625,7 +638,8 @@ write_entry_stdout() {
 		write_line "$line"
 		case "$line" in
 		"properties: {")
-			write_line "  description: \"$show_desc\";"
+			write_line "  description: \"$show_desc\";" \
+				${decompressed_size:+"  decompressed-size = \"$decompressed_size\";"}
 			properties_written=1
 			;;
 		"properties: {*")
@@ -634,7 +648,9 @@ write_entry_stdout() {
 	done
 	[ -n "$properties_written" ] \
 		|| write_line "properties: {" \
-			"  description: \"$show_desc\";" "};"
+			"  description: \"$show_desc\";" \
+			${decompressed_size:+"  decompressed-size = \"$decompressed_size\";"} \
+			"};"
 
 	if [ -n "$desc_extra_text" ]; then
 		write_line "$desc_extra_text"
