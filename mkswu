@@ -646,6 +646,8 @@ write_entry_stdout() {
 		write_line "# hide_from_show"
 	fi
 	write_line "type = \"$type\";"
+	_swdesc_add_extra_prop "file-order = \"$file_order\";"
+	file_order=$(( file_order + 1 ))
 	for line; do
 		write_line "$line"
 		case "$line" in
@@ -3054,7 +3056,18 @@ sw-description.sig"
 	# overriding the command with an empty command: in this case nothing
 	# will be run by mkswu scripts
 	local MKSWU_SWDESC_OPTS="${MKSWU_SWDESC_OPTS:-}"
-	local MKSWU_LUA_SCRIPT=""
+	# file order enforcement
+	local file_order=0
+	local MKSWU_LUA_SCRIPT='order_cur = 0
+function check_order(image)
+  order_now = image["properties"]["file-order"]
+  if not (tostring(order_cur) == order_now) then
+    swupdate.error("out of order install (was %s, expected %s)", tostring(order_cur),  order_now)
+    return false, image
+  end
+  order_cur = order_cur + 1
+  return true, image
+end'
 
 	# mode options
 	local GENKEY_PLAIN="" GENKEY_CN=""
@@ -3073,7 +3086,7 @@ local preserve_attributes="$MKSWU_preserve_attributes"
 local container="$MKSWU_container"
 local desc_extra_text="$MKSWU_desc_extra_text"
 local desc_extra_prop="$MKSWU_desc_extra_prop"
-local lua_preinstall="" lua_postinstall=""
+local lua_preinstall="check_order" lua_postinstall=""
 local MKSWU_component="" MKSWU_version="" MKSWU_board=""
 local MKSWU_main_version="" MKSWU_install_if="" MKSWU_cmd_description=""
 local MKSWU_file="" MKSWU_dest="" MKSWU_cmd=""
