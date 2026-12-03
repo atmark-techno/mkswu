@@ -427,17 +427,27 @@ $file"
 	fi
 }
 
+_swdesc_add_extra_text() {
+	desc_extra_text="${desc_extra_text:+$desc_extra_text
+}$1"
+}
+
+_swdesc_add_extra_prop() {
+	desc_extra_prop="${desc_extra_prop:+$desc_extra_prop
+}$1"
+}
+
 write_entry_stdout() {
 	local type="$1"
 	local file_src="$2"
 	local file="${file_src##*/}"
 	local file_out="$OUTDIR/$file"
 	local compress="$compress"
-	local decompressed_size=""
 	local install_if="$install_if"
 	shift 2
 	local sha256="" iv="" indent=0 validity file_size
 	local sha256_chunked=""
+	local decompressed_size=""
 	local LF="
 "
 	local show_desc="${cmd_description%"$LF"*}"
@@ -626,6 +636,8 @@ write_entry_stdout() {
 	else
 		write_line "size = $file_size;"
 	fi
+	[ -n "$lua_preinstall" ] && write_line "preinstall = \"$(conf_quote "$lua_preinstall")\""
+	[ -n "$lua_postinstall" ] && write_line "postinstall = \"$(conf_quote "$lua_postinstall")\""
 	local line properties_written=""
 	if [ "$show_desc" != "$cmd_description" ]; then
 		write_line "# mkswu_orig_cmd ${cmd_description##*"$LF"}"
@@ -638,19 +650,26 @@ write_entry_stdout() {
 		write_line "$line"
 		case "$line" in
 		"properties: {")
-			write_line "  description: \"$show_desc\";" \
-				${decompressed_size:+"  decompressed-size = \"$decompressed_size\";"}
+			indent=$((indent+2))
+			write_line "description: \"$show_desc\";" \
+				${decompressed_size:+"decompressed-size = \"$decompressed_size\";"} \
+				${desc_extra_prop:+"$desc_extra_prop"}
+			indent=$((indent-2))
 			properties_written=1
 			;;
 		"properties: {*")
 			error "properties opening tag should be on its own line";;
 		esac
 	done
-	[ -n "$properties_written" ] \
-		|| write_line "properties: {" \
-			"  description: \"$show_desc\";" \
+	if [ -z "$properties_written" ]; then
+		write_line "properties: {"
+		indent=$((indent+2))
+		write_line "  description: \"$show_desc\";" \
 			${decompressed_size:+"  decompressed-size = \"$decompressed_size\";"} \
-			"};"
+			${desc_extra_prop:+"$desc_extra_prop"}
+		indent=$((indent-2))
+		write_line "};"
+	fi
 
 	if [ -n "$desc_extra_text" ]; then
 		write_line "$desc_extra_text"
@@ -796,6 +815,16 @@ parse_swdesc() {
 			[ "$CMD" = "pull_container" ] \
 				|| error "%s only allowed for %s" "$ARG" "swdesc_pull_container"
 			container_tag="$1"
+			SKIP=1
+			;;
+		"--lua-preinstall")
+			[ $# -lt 1 ] && error "%s requires an argument" "$ARG"
+			lua_preinstall="$1"
+			SKIP=1
+			;;
+		"--lua-postinstall")
+			[ $# -lt 1 ] && error "%s requires an argument" "$ARG"
+			lua_postinstall="$1"
 			SKIP=1
 			;;
 		"--stdout-info")
@@ -1382,6 +1411,11 @@ conf_quote() {
 	printf %s "$1" | sed  ':a;$!N;$!ba;s/\\/\\\\/g;s/"/\\"/g;s/\n/\\n/g'
 }
 
+conf_quote_keep_newlines() {
+	# Double backslashes, escape double-quotes
+	printf %s "$1" | sed  's/\\/\\\\/g;s/"/\\"/g'
+}
+
 swdesc_exec_nochroot() {
 	local original_file
 	eval "$MKSWU_declare_swdesc_cmd_vars_stanza"
@@ -1499,7 +1533,7 @@ swdesc_script() {
 	parse_swdesc script "$@"
 
 	if grep -q /var/app/volumes "$file"; then
-		local desc_extra_text='# script has /var/app/volumes'
+		_swdesc_add_extra_text '# script has /var/app/volumes'
 	fi
 
 	eval "$MKSWU_export_swdesc_cmd_vars_stanza"
@@ -1808,6 +1842,11 @@ software = {
   version = "$MKSWU_VERSION";
   description = "$DESCRIPTION";
 EOF
+	if [ -n "$MKSWU_LUA_SCRIPT" ]; then
+		echo '  embedded-script = "'
+		conf_quote_keep_newlines "$MKSWU_LUA_SCRIPT" | indent=4 reindent /dev/stdin
+		echo '  ";'
+	fi
 
 	# handle boards files first
 	for file in "$OUTDIR/sw-description-"*-*; do
@@ -3015,6 +3054,7 @@ sw-description.sig"
 	# overriding the command with an empty command: in this case nothing
 	# will be run by mkswu scripts
 	local MKSWU_SWDESC_OPTS="${MKSWU_SWDESC_OPTS:-}"
+	local MKSWU_LUA_SCRIPT=""
 
 	# mode options
 	local GENKEY_PLAIN="" GENKEY_CN=""
@@ -3032,11 +3072,13 @@ local file="$MKSWU_file" dest="$MKSWU_dest" cmd="$MKSWU_cmd"
 local preserve_attributes="$MKSWU_preserve_attributes"
 local container="$MKSWU_container"
 local desc_extra_text="$MKSWU_desc_extra_text"
+local desc_extra_prop="$MKSWU_desc_extra_prop"
+local lua_preinstall="" lua_postinstall=""
 local MKSWU_component="" MKSWU_version="" MKSWU_board=""
 local MKSWU_main_version="" MKSWU_install_if="" MKSWU_cmd_description=""
 local MKSWU_file="" MKSWU_dest="" MKSWU_cmd=""
 local MKSWU_preserve_attributes="" MKSWU_container=""
-local MKSWU_desc_extra_text=""
+local MKSWU_desc_extra_text="" MKSWU_desc_extra_prop=""
 '
 	local MKSWU_export_swdesc_cmd_vars_stanza='
 local MKSWU_component="$component" MKSWU_version="$version"
@@ -3046,10 +3088,11 @@ local MKSWU_file="$file" MKSWU_dest="$dest" MKSWU_cmd="$cmd"
 local MKSWU_preserve_attributes="$preserve_attributes"
 local MKSWU_container="$container"
 local MKSWU_desc_extra_text="$desc_extra_text"
+local MKSWU_desc_extra_prop="$desc_extra_prop"
 local component="" version="" board="" main_version=""
 local install_if="" cmd_description="" file="" dest=""
 local cmd="" preserve_attributes="" container=""
-local desc_extra_text=""
+local desc_extra_text="" desc_extra_prop=""
 # only used after having checked once: skip further checks
 local MKSWU_NO_SPECIAL_VERSION_CHECK=1
 '
