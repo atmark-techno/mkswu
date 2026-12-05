@@ -261,7 +261,7 @@ mount_rootfs() {
 	*)
 		error "Unsupported filesystem for rootfs: $hint_fstype"
 		;;
-	esac
+	esac || error "Could not mount rootfs"
 }
 
 cp_one_fs() {
