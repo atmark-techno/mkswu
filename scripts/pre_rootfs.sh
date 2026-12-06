@@ -348,7 +348,12 @@ mount_target_rootfs() {
 	[ -e "/boot/extlinux.conf" ] && extlinux=1 && fstype=ext4
 	case "$fstype" in
 	btrfs)
-		mkfs.btrfs -q -L "rootfs_${ab}" -m dup -f "$dev" \
+		# btrfs-progs 6.19 (ABOS 4.1) made bgt the default, but requires kernel 6.1+
+		# to mount: explicitly disable until we no longer support 5.10
+		# `-O ^bgt` option is only supported on ABOS 3.19+
+		local features=""
+		mkfs.btrfs -O list-all 2>&1 | grep -q block-group-tree && features="^bgt"
+		mkfs.btrfs -q -L "rootfs_${ab}" -m DUP -R free-space-tree -O "$features" -f "$dev" \
 			|| error "Could not reformat $dev"
 		;;
 	ext4)

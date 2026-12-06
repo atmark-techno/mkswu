@@ -143,7 +143,11 @@ check_update_disk_encryption() {
 		"volumes will be lost."
 
 	luks_format "${partdev##*/}5"
-	mkfs.btrfs -L app -m DUP -R free-space-tree "$dev" \
+	# btrfs-progs 6.19 made bgt the default, requires kernel 6.1+ to mount:
+	# explicitly disable until we no longer support 5.10
+	local features=""
+	mkfs.btrfs -O list-all 2>&1 | grep -q block-group-tree && features="^bgt"
+	mkfs.btrfs -L app -m DUP -R free-space-tree -O "$features" "$dev" \
 		|| error "Could not format btrfs onto $dev after encryption setup"
 	mount -t btrfs "$dev" "$basemount" \
 		|| error "Could not mount freshly created encrypted appfs"
