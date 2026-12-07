@@ -2255,7 +2255,7 @@ mkswu_genkey_aes() {
 
 mkswu_genkey_sign() {
 	local oldumask extrakey=""
-	local CURVE="${GENKEY_CURVE:-secp256k1}"
+	local CURVE="${GENKEY_CURVE:-secp384r1}"
 	local DAYS="${GENKEY_DAYS:-$((5*365))}"
 	local NEWCERT
 
