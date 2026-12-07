@@ -627,14 +627,6 @@ msgid "PUBKEY must be set"
 msgstr "PUBKEY変数を設定してください。"
 
 #: mkswu
-msgid "Cannot read PRIVKEY: %s"
-msgstr "PRIVKEY %s を読み取れません。"
-
-#: mkswu
-msgid "Cannot read PUBKEY: %s"
-msgstr "PUBKEY %s を読み取れません。"
-
-#: mkswu
 msgid "Could not sign %s"
 msgstr "%s に署名できませんでした。"
 

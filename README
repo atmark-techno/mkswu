@@ -5,16 +5,19 @@ Helper to generate swupdate image.
 Options can be set with swdesc_option.
 Multiple options can be passed in same command as separate arguments.
 
-swdesc_option PUBKEY=<path>
-    path to certificate for signing, if multiple are given the later
-    are added to device's /etc/swupdate.pem if UPDATE_CERTS is set to 'yes'
-swdesc_option UPDATE_CERTS=<path>[,<path>...]
-    comma-separated list of certificates to install into swupdate.pem
-swdesc_option PRIVKEY=<path>
-    path to key for signing
+swdesc_option PRIVKEY=<path>[,<path>...]
+    path to key for signing, if multiple are given (comma-separated) then
+    all keys are used.
 swdesc_option PRIVKEY_PASS=<value>
     passphrase for private key, see openssl(1) "Pass Phrase Options" for
-    examples (e.g. file:pathname)
+    examples (e.g. file:pathname); if not in the form 'pass:' then this is
+    also split by comma, missing values use the last value set.
+swdesc_option PUBKEY=<path>[,<path>...]
+    path to certificate for signing, there must be at least as many as
+    PRIVKEYs (any extra certificates are only used when UPDATE_CERTS is
+    set to 'yes' for backwards compatibility)
+swdesc_option UPDATE_CERTS=<path>[,<path>...]
+    comma-separated list of certificates to install into swupdate.pem
 swdesc_option ENCRYPT_KEYFILE=<path>
     encrypt input files if set, generated if does not exist on first use
 swdesc_option DESCRIPTION=<value>

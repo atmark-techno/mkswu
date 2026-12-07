@@ -1,10 +1,7 @@
 # public and private key locations for signing purpose.
-# There can be multiple PUBKEY, comma separated, in which case
-# the first one is used for signing but other keys will be added to
-# device allow list for future updates.
-# After installing an update with extra keys once, the old key can be
-# removed from PUBKEY, and PRIVKEY adjusted to use the correct one to
-# complete the key rotation
+# There can be multiple keys, comma separated, in which case the sw-description
+# is signed with all the keys provided.
+# Once all devices have updated keys old keys can be removed safely.
 PRIVKEY="$CONFIG_DIR/swupdate.key"
 PUBKEY="$CONFIG_DIR/swupdate.pem"
 # list of public keys to install on device if set.

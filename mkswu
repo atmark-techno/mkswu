@@ -1746,7 +1746,7 @@ embedded_postinstall_script() {
 }
 
 swdesc_option() {
-	local opt
+	local opt f
 	for opt; do
 		case "$opt" in
 		FORCE_VERSION) MKSWU_component=""; MKSWU_FORCE_VERSION=1;;
@@ -1772,18 +1772,33 @@ swdesc_option() {
 			[ -n "$FIRST_SWDESC_INIT" ] \
 				|| error "%s must be set before the first swdesc_* action" \
 					"PUBKEY"
-			PUBKEY="$(realpath -e "${opt#PUBKEY=}")" \
-				|| error "%s does not exist" "${opt#PUBKEY=}"
+			PUBKEY="$(absolutize_list "${opt#PUBKEY=}")" || exit
+			;;
+		PUBKEY+=*)
+			[ -n "$FIRST_SWDESC_INIT" ] \
+				|| error "%s must be set before the first swdesc_* action" \
+					"PUBKEY"
+			f=$(realpath "$opt#PUBKEY+=}")
+			[ -e "$f" ] || error "%s does not exist" "${opt#PUBKEY+=}"
+			PUBKEY="$PUBKEY,$f"
 			;;
 		UPDATE_CERTS=*) UPDATE_CERTS="${opt#UPDATE_CERTS=}";;
 		PRIVKEY=*)
 			[ -n "$FIRST_SWDESC_INIT" ] \
 				|| error "%s must be set before the first swdesc_* action" \
 					"PRIVKEY"
-			PRIVKEY="$(realpath -e "${opt#PRIVKEY=}")" \
-				|| error "%s does not exist" "${opt#PRIVKEY=}"
+			PRIVKEY="$(absolutize_list "${opt#PRIVKEY=}")" || exit
+			;;
+		PRIVKEY+=*)
+			[ -n "$FIRST_SWDESC_INIT" ] \
+				|| error "%s must be set before the first swdesc_* action" \
+					"PRIVKEY"
+			f=$(realpath "$opt#PRIVKEY+=}")
+			[ -e "$f" ] || error "%s does not exist" "${opt#PRIVKEY+=}"
+			PRIVKEY="$PRIVKEY,$f"
 			;;
 		PRIVKEY_PASS=*) PRIVKEY_PASS="${opt#PRIVKEY_PASS=}";;
+		PRIVKEY_PASS+=*) PRIVKEY_PASS="$PRIVKEY_PASS,${opt#PRIVKEY_PASS+=}";;
 		DESCRIPTION=*) DESCRIPTION="${opt#DESCRIPTION=}";;
 		component=*)
 			MKSWU_version_last_set="$*"
@@ -1988,24 +2003,48 @@ check_duplicate_files() {
 }
 
 sign() {
-	local file="$OUTDIR/$1"
+	local file="$OUTDIR/$1" priv p pub pass pass_idx=0
 
 	track_used "$file.sig"
 
-	check_validity "$file.sig" "$file" "$PUBKEY" "$PRIVKEY" && return
 	[ -n "$PRIVKEY" ] || error "PRIVKEY must be set"
 	[ -n "$PUBKEY" ] || error "PUBKEY must be set"
-	[ -r "$PRIVKEY" ] || error "Cannot read PRIVKEY: %s" "$PRIVKEY"
-	[ -r "$PUBKEY" ] || error "Cannot read PUBKEY: %s" "$PUBKEY"
 
-	# allow some retries for password failures
+	# We sign with all priv/pub keys given, split by comma
+	set --
+	while [ "$priv" != "$PRIVKEY" ]; do
+		priv=${PRIVKEY%%,*}
+		p="$priv"
+		PRIVKEY=${PRIVKEY#*,}
+		case "$PRIVKEY_PASS" in
+		pass:*) pass="$PRIVKEY_PASS";;
+		*)
+			pass=${PRIVKEY_PASS%%,*}
+			PRIVKEY_PASS=${PRIVKEY_PASS#*,}
+			;;
+		esac
+		pub=${PUBKEY%%,*}
+		PUBKEY=${PUBKEY#*,}
+		if [ -n "$pass" ]; then
+			# openssl cms does not support multiple -passin arguments,
+			# so decrypt encrypted keys on the fly instead..
+			rm -f "$OUTDIR/mkswu_sign_fifo.$pass_idx"
+			mkfifo "$OUTDIR/mkswu_sign_fifo.$pass_idx" || exit
+			openssl pkey -in "$priv" -outform PEM -out /dev/stdout \
+				--passin "$pass" \
+				> "$OUTDIR/mkswu_sign_fifo.$pass_idx" &
+			p="$OUTDIR/mkswu_sign_fifo.$pass_idx"
+			pass_idx=$((pass_idx+1))
+		fi
+		set -- "$@" -signer "$pub" -inkey "$p"
+	done
+
+	# allow some retries for password failures (interactive mode only)
 	local retries=0
 	while ! openssl cms -sign -in "$file" -out "$file.sig.tmp" \
-			-signer "$PUBKEY" -inkey "$PRIVKEY" \
-			-outform DER -nosmimecap -binary \
-			${PRIVKEY_PASS:+-passin "$PRIVKEY_PASS"}; do
+			"$@" -outform DER -nosmimecap -binary; do
 		retries=$((retries + 1))
-		if [ -n "$PRIVKEY_PASS" ] || [ "$retries" -ge 3 ]; then
+		if [ "$pass_idx" != 0 ] || [ "$retries" -ge 3 ]; then
 			error "Could not sign %s" "$file"
 		fi
 		info "File signature failed, was the password correct?"
@@ -2014,6 +2053,7 @@ sign() {
 
 	mv "$file.sig.tmp" "$file.sig" \
 		|| error "Could not rename %s" "$file.sig"
+	rm -f "$OUTDIR/mkswu_sign_fifo."*
 }
 
 verify() {
@@ -2161,7 +2201,7 @@ EOF
 }
 
 mkswu_import() {
-	# import standalone config file and its keys to $HOME/swu
+	# import standalone config file and its keys to $HOME/mkswu
 	local NEW_CONFIG_DIR="${MKSWU_IMPORT_CONFIG_DIR:-$HOME/mkswu}"
 	local NEW_CONFIG="$NEW_CONFIG_DIR/mkswu.conf"
 	CONFIG_DIR="$(realpath "$(dirname "$CONFIG")")" \
@@ -2176,6 +2216,7 @@ mkswu_import() {
 	info "Importing config %s and associated keys to %s" "$CONFIG" "$NEW_CONFIG_DIR"
 
 	mkdir -vp "$NEW_CONFIG_DIR"
+	# note: importing from mkimage.conf must have had exactly one priv/pub key
 	for file in "$PRIVKEY" "$PUBKEY" "$ENCRYPT_KEYFILE"; do
 		[ -z "$file" ] && continue
 		[ -e "$file" ] \
@@ -2195,9 +2236,20 @@ mkswu_import() {
 	info "You can know check mkswu works with new config and remove the old directory"
 }
 
+absolutize_list() {
+	local IFS=, f comma=""
+	# shellcheck disable=SC2048 ## split on purpose
+	for f in $*; do
+		f=$(realpath "$f")
+		[ -e "$f" ] || error "%s does not exist" "$f"
+		printf "%s%s" "$comma" "$f"
+		comma=,
+	done
+}
+
 absolutize_file_paths() {
-	[ "${PRIVKEY#/}" != "$PRIVKEY" ] || PRIVKEY=$(realpath "$PRIVKEY")
-	[ "${PUBKEY#/}" != "$PUBKEY" ] || PUBKEY=$(realpath "$PUBKEY")
+	PRIVKEY="$(absolutize_list "$PRIVKEY")" || exit
+	PUBKEY="$(absolutize_list "$PUBKEY")" || exit
 	[ -z "$ENCRYPT_KEYFILE" ] \
 		|| [ "${ENCRYPT_KEYFILE#/}" != "$ENCRYPT_KEYFILE" ] \
 		|| ENCRYPT_KEYFILE=$(realpath "$ENCRYPT_KEYFILE")
@@ -2260,10 +2312,9 @@ mkswu_genkey_aes() {
 }
 
 mkswu_genkey_sign() {
-	local oldumask extrakey=""
+	local oldumask extrakey="" priv pub
 	local CURVE="${GENKEY_CURVE:-secp384r1}"
 	local DAYS="${GENKEY_DAYS:-$((5*365))}"
-	local NEWCERT
 
 	[ $# -gt 0 ] && error "--%s had extra arguments?" "$(mode_to_opt "$MODE")"
 	[ -n "$PRIVKEY" ] || error "PRIVKEY is not set in config file"
@@ -2271,28 +2322,44 @@ mkswu_genkey_sign() {
 	[ -z "$NOPROMPT" ] || [ -n "$GENKEY_CN" ] \
 		|| error "%s must be set if using %s" "--cn" "--noprompt"
 
-	while [ -s "$PRIVKEY" ] && [ -s "$PUBKEY" ]; do
+	while [ "$priv" != "$PRIVKEY" ]; do
+		priv=${PRIVKEY%%,*}
+		PRIVKEY=${PRIVKEY#*,}
+		pub=${PUBKEY%%,*}
+		PUBKEY=${PUBKEY#*,}
+		case "$PRIVKEY_PASS" in
+		pass:*) pass="$PRIVKEY_PASS";;
+		*)
+			pass=${PRIVKEY_PASS%%,*}
+			PRIVKEY_PASS=${PRIVKEY_PASS#*,}
+			;;
+		esac
+		if ! [ -s "$priv" ] || ! [ -s "$pub" ]; then
+			break
+		fi
+	done
+	while [ -s "$priv" ] && [ -s "$pub" ]; do
 		if [ -n "$NOPROMPT" ]; then
-			warning "%s already exists, skipping" "$PRIVKEY"
+			warning "%s already exists, skipping" "$priv"
 			return
 		fi
-		prompt_yesno y "%s already exists, generate new key pair? [Y/n]" "$PRIVKEY" \
+		prompt_yesno y "%s already exists, generate new key pair? [Y/n]" "$priv" \
 			|| return
 		# increment index, update config at the end
 		local idx
-		PRIVKEY="${PRIVKEY%.key}"
-		PUBKEY="${PUBKEY%.pem}"
-		idx="${PRIVKEY##*-}"
+		priv="${priv%.key}"
+		pub="${pub%.pem}"
+		idx="${priv##*-}"
 		case "$idx" in
 		""|*[a-zA-Z/]*) idx=1;;
 		*)
-			PRIVKEY="${PRIVKEY%-"$idx"}"
-			PUBKEY="${PUBKEY%-"$idx"}"
+			priv="${priv%-"$idx"}"
+			pub="${pub%-"$idx"}"
 			;;
 		esac
 		idx=$((idx+1))
-		PRIVKEY="${PRIVKEY}-$idx.key"
-		PUBKEY="${PUBKEY}-$idx.pem"
+		priv="${priv}-$idx.key"
+		pub="${pub}-$idx.pem"
 		extrakey=1
 	done
 
@@ -2300,30 +2367,30 @@ mkswu_genkey_sign() {
 		prompt GENKEY_CN "Enter certificate common name:"
 	done
 
-	info "Creating signing key %s and its public counterpart %s" "$PRIVKEY" "${PUBKEY##*/}"
+	info "Creating signing key %s and its public counterpart %s" "$priv" "${pub##*/}"
 
 	openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:"$CURVE" \
-		-keyout "$PRIVKEY.tmp" -out "$PUBKEY.tmp" -subj "/O=SWUpdate/CN=$GENKEY_CN" \
-		${GENKEY_PLAIN:+-nodes} ${PRIVKEY_PASS:+-passout $PRIVKEY_PASS} \
+		-keyout "$priv.tmp" -out "$pub.tmp" -subj "/O=SWUpdate/CN=$GENKEY_CN" \
+		${GENKEY_PLAIN:+-nodes} ${pass:+-passout $pass} \
 		-days "$DAYS" || error "Generating certificate/key pair failed"
 
-	mv "$PRIVKEY.tmp" "$PRIVKEY" \
-		|| error "Could not rename %s" "$PRIVKEY"
-	sed -e "1i# ${PUBKEY##*/}: $GENKEY_CN" "$PUBKEY.tmp" > "$PUBKEY" \
-		&& rm -f "$PUBKEY.tmp" \
-		|| error "Could not rename %s" "$PUBKEY"
+	mv "$priv.tmp" "$priv" \
+		|| error "Could not rename %s" "$priv"
+	sed -e "1i# ${pub##*/}: $GENKEY_CN" "$pub.tmp" > "$pub" \
+		&& rm -f "$pub.tmp" \
+		|| error "Could not rename %s" "$pub"
 
 	if [ -n "$extrakey" ]; then
-		info "Info: Adding %s to config" "$PUBKEY"
-		NEWCERT="${PUBKEY#"$CONFIG_DIR"}"
-		if [ "$NEWCERT" != "$PUBKEY" ]; then
-			NEWCERT="\$CONFIG_DIR/${NEWCERT#/}"
+		info "Info: Adding %s to config" "$pub"
+		local newcert
+		newcert="${pub#"$CONFIG_DIR"}"
+		if [ "$newcert" != "$pub" ]; then
+			newcert="\$CONFIG_DIR/${newcert#/}"
 		fi
-		printf "%s\n" '' '# extra swupdate certificate. Remove the old one and use new' \
-				'# PRIVKEY after having installed an update with this first' \
-				"PUBKEY=\"\$PUBKEY,$NEWCERT\"" \
-				'# remove "NEW_" to use' \
-				"NEW_PRIVKEY=\"${NEWCERT%.pem}.key\"" >> "$CONFIG" \
+		printf "%s\n" '' '# extra swupdate key/certificates. SWUs will be signed with all keys' \
+				'# set, remove old ones after updating swupdate.pem on devices' \
+				"PRIVKEY=\"\$PRIVKEY,${newcert%.pem}.key\"" \
+				"PUBKEY=\"\$PUBKEY,$newcert\"" >> "$CONFIG" \
 			|| error "Could not update %s in %s" "NEW_PRIVKEY" "$CONFIG"
 		case "$UPDATE_CERTS" in
 		[Nn]|[Nn][Oo]|[Ff][Aa][Ll][Ss][Ee]|0)
@@ -2337,14 +2404,14 @@ mkswu_genkey_sign() {
 		"")
 			printf "%s\n" "# This configures allowed certificates on device, and can be removed" \
 					"# once all devices have been updated once" \
-					"UPDATE_CERTS=$NEWCERT" >> "$CONFIG" \
+					"UPDATE_CERTS=$newcert" >> "$CONFIG" \
 				|| error "Could not update %s in %s" "UPDATE_CERTS" "$CONFIG"
 			info "UPDATE_CERTS was updated, after install only this key will be trusted."
 			info "If this is not what you want either unset the value or configure it in %s" \
 				"$CONFIG"
 			;;
 		*)
-			printf "%s\n" "UPDATE_CERTS=\"\$UPDATE_CERTS,$NEWCERT\"" >> "$CONFIG" \
+			printf "%s\n" "UPDATE_CERTS=\"\$UPDATE_CERTS,$newcert\"" >> "$CONFIG" \
 				|| error "Could not update %s in %s" "UPDATE_CERTS" "$CONFIG"
 			info "UPDATE_CERTS was updated (new key added)"
 			info "Verify the value is correct in %s before updating" \
@@ -3362,9 +3429,8 @@ local MKSWU_NO_SPECIAL_VERSION_CHECK=1
 	[ -n "${MKSWU_HW_COMPAT+1}" ] && HW_COMPAT="$MKSWU_HW_COMPAT"
 	[ -n "${MKSWU_DESCRIPTION+1}" ] && DESCRIPTION="$MKSWU_DESCRIPTION"
 
-	# split PUBKEY into actually used certificate and extra ones
+	# backwards compatibility with UPDATE_CERTS=yes
 	USER_PUBKEYS="$PUBKEY"
-	PUBKEY="${PUBKEY%%,*}"
 
 	if [ -n "$MODE" ]; then
 		[ -n "$OUT" ] && error "%s is incompatible with --%s" "out" "$(mode_to_opt "$MODE")"
@@ -3419,9 +3485,6 @@ local MKSWU_NO_SPECIAL_VERSION_CHECK=1
 		fi
 		. "$desc_file"
 
-		# make key files path absolute after each iteration:
-		# this is required if a desc file sets a key path
-		absolutize_file_paths
 		cd "$main_cwd" || error "Cannot return to %s we were in before" "$main_cwd"
 		[ "$#" -gt 1 ] && info "Successfully included %s contents" "$desc"
 	done

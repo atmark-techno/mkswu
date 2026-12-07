@@ -471,12 +471,6 @@ msgstr ""
 msgid "PUBKEY must be set"
 msgstr ""
 #: mkswu
-msgid "Cannot read PRIVKEY: %s"
-msgstr ""
-#: mkswu
-msgid "Cannot read PUBKEY: %s"
-msgstr ""
-#: mkswu
 msgid "Could not sign %s"
 msgstr ""
 #: mkswu
