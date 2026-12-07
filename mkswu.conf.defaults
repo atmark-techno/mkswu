@@ -7,6 +7,10 @@
 # complete the key rotation
 PRIVKEY="$CONFIG_DIR/swupdate.key"
 PUBKEY="$CONFIG_DIR/swupdate.pem"
+# list of public keys to install on device if set.
+# For backwards compatibility, if set to 'yes' then keys listed in PUBKEY
+# will be used.
+UPDATE_CERTS=""
 
 # private key password, if set. defaults to prompting for password.
 # Note that this is not safe if you store the key and its password

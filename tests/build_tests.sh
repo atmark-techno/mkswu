@@ -365,7 +365,7 @@ echo y | "$MKSWU" --config-dir "$TESTS_DIR/out/genkey" --genkey --cn test --plai
 	CONFIG_DIR="$TESTS_DIR/out/genkey"
 	. ../mkswu.conf.defaults
 	. "$CONFIG_DIR/mkswu.conf"
-	[ "$UPDATE_CERTS" = yes ] || error "bad UPDATE_CERTS: $UPDATE_CERTS"
+	[ "$UPDATE_CERTS" = "$TESTS_DIR/out/genkey/swupdate-2.pem" ] || error "bad UPDATE_CERTS: $UPDATE_CERTS"
 	[ "$PUBKEY" = "$TESTS_DIR/out/genkey/swupdate.pem,$TESTS_DIR/out/genkey/swupdate-2.pem" ] || error "bad PUBKEY: $PUBKEY"
 	[ "$NEW_PRIVKEY" = "$TESTS_DIR/out/genkey/swupdate-2.key" ] || error "bad PRIVKEY: $PRIVKEY"
 ) || error "genkey test failed"

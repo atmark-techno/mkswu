@@ -1632,7 +1632,7 @@ swdesc_sbom_source_file() {
 
 append_certificates() {
 	# USER_PUBKEYS is comma-separated unlike other tar sources
-	local IFS="," cert user_certs=""
+	local IFS="," cert user_certs="" add_certs=""
 	local source="$file"
 	file="$OUTDIR/scripts_extras.tar"
 
@@ -1648,8 +1648,17 @@ append_certificates() {
 
 	case "$UPDATE_CERTS" in
 	[Yy]|[Yy][Ee][Ss]|[Tt][Rr][Uu][Ee]|1)
+		add_certs=1
+		;;
+	[Nn]|[Nn][Oo]|[Ff][Aa][Ll][Ss][Ee]|0|"") ;;
+	*)
+		USER_PUBKEYS="$UPDATE_CERTS"
+		add_certs=1
+		;;
+	esac
+	if [ -n "$add_certs" ]; then
 		for cert in $USER_PUBKEYS; do
-			[ -e "$cert" ] || error "Required file not found: %s" \
+			[ -e "$cert" ] || error "Required file not found (UPDATE_CERTS): %s" \
 				"$(realpath -m "$cert")"
 			# compare cert's pubkey with known onetime-public key
 			if [ "$(openssl x509 -noout -in "$cert" -pubkey \
@@ -1658,10 +1667,7 @@ append_certificates() {
 				user_certs="$cert${user_certs:+,$user_certs}"
 			fi
 		done
-		;;
-	[Nn]|[Nn][Oo]|[Ff][Aa][Ll][Ss][Ee]|0|"") ;;
-	*) error "Invalid value for %s: %s" UPDATE_CERTS "$UPDATE_CERTS";;
-	esac
+	fi
 
 	if [ -z "$user_certs$ATMARK_CERTS" ]; then
 		# no key to add
@@ -2320,17 +2326,32 @@ mkswu_genkey_sign() {
 				"NEW_PRIVKEY=\"${NEWCERT%.pem}.key\"" >> "$CONFIG" \
 			|| error "Could not update %s in %s" "NEW_PRIVKEY" "$CONFIG"
 		case "$UPDATE_CERTS" in
-		[Nn]|[Nn][Oo]|[Ff][Aa][Ll][Ss][Ee]|0|"")
-			printf "%s\n" "# This controls if we should update certificates on device, and can be" \
-					"# removed once all devices have been updated to only allow new certificate" \
-					"UPDATE_CERTS=yes" >> "$CONFIG" \
+		[Nn]|[Nn][Oo]|[Ff][Aa][Ll][Ss][Ee]|0)
+			warning "UPDATE_CERTS is set to '%s', set it to update swupdate.pem on install" \
+				"$UPDATE_CERTS"
+			;;
+		[Yy]|[Yy][Ee][Ss]|[Tt][Rr][Uu][Ee]|1)
+			warning "UPDATE_CERTS is set to '%s', you probably want to configure an explicit list of certificates instead" \
+				"$UPDATE_CERTS"
+			;;
+		"")
+			printf "%s\n" "# This configures allowed certificates on device, and can be removed" \
+					"# once all devices have been updated once" \
+					"UPDATE_CERTS=$NEWCERT" >> "$CONFIG" \
 				|| error "Could not update %s in %s" "UPDATE_CERTS" "$CONFIG"
+			info "UPDATE_CERTS was updated, after install only this key will be trusted."
+			info "If this is not what you want either unset the value or configure it in %s" \
+				"$CONFIG"
+			;;
+		*)
+			printf "%s\n" "UPDATE_CERTS=\"\$UPDATE_CERTS,$NEWCERT\"" >> "$CONFIG" \
+				|| error "Could not update %s in %s" "UPDATE_CERTS" "$CONFIG"
+			info "UPDATE_CERTS was updated (new key added)"
+			info "Verify the value is correct in %s before updating" \
+				"$CONFIG"
 			;;
 		esac
 	fi
-
-	info "%s will be copied over to /etc/swupdate.pem when installing newly generated swu" "$PUBKEY"
-	info "You will then be able to remove the previous key by editing %s" "$CONFIG"
 }
 
 mkswu_internal() {

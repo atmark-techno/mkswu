@@ -408,7 +408,7 @@ msgstr ""
 msgid "you might want to keep the archive as simple .tar"
 msgstr ""
 #: mkswu
-msgid "Invalid value for %s: %s"
+msgid "Required file not found (UPDATE_CERTS): %s"
 msgstr ""
 #: mkswu
 msgid "Could not append %s to %s"
@@ -576,10 +576,22 @@ msgstr ""
 msgid "Generating certificate/key pair failed"
 msgstr ""
 #: mkswu
-msgid "%s will be copied over to /etc/swupdate.pem when installing newly generated swu"
+msgid "UPDATE_CERTS is set to '%s', set it to update swupdate.pem on install"
 msgstr ""
 #: mkswu
-msgid "You will then be able to remove the previous key by editing %s"
+msgid "UPDATE_CERTS is set to '%s', you probably want to configure an explicit list of certificates instead"
+msgstr ""
+#: mkswu
+msgid "UPDATE_CERTS was updated, after install only this key will be trusted."
+msgstr ""
+#: mkswu
+msgid "If this is not what you want either unset the value or configure it in %s"
+msgstr ""
+#: mkswu
+msgid "UPDATE_CERTS was updated (new key added)"
+msgstr ""
+#: mkswu
+msgid "Verify the value is correct in %s before updating"
 msgstr ""
 #: mkswu
 msgid "Invalid variable name %s"
