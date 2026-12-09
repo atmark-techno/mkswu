@@ -791,6 +791,10 @@ msgid "Passwords do not match"
 msgstr "パスワードが一致しません。"
 
 #: mkswu
+msgid "--noprompt was requested but neither --plain nor a password (PRIVKEY_PASS) was provided"
+msgstr "--noprompt を利用する場合は --plain または PRIVKEY_PASS でのパスワードを設定してください。"
+
+#: mkswu
 msgid "Creating signing key %s and its public counterpart %s"
 msgstr "署名鍵 %s と証明書 %s を作成します。"
 

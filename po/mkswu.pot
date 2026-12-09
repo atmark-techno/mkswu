@@ -594,6 +594,9 @@ msgstr ""
 msgid "Passwords do not match"
 msgstr ""
 #: mkswu
+msgid "--noprompt was requested but neither --plain nor a password (PRIVKEY_PASS) was provided"
+msgstr ""
+#: mkswu
 msgid "Creating signing key %s and its public counterpart %s"
 msgstr ""
 #: mkswu

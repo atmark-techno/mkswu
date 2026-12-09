@@ -2451,6 +2451,10 @@ mkswu_genkey_sign() {
 		fi
 	fi
 
+	if [ -n "$NOPROMPT" ] && [ -z "$GENKEY_PLAIN$pass" ]; then
+		error "--noprompt was requested but neither --plain nor a password (PRIVKEY_PASS) was provided"
+	fi
+
 	info "Creating signing key %s and its public counterpart %s" "$priv" "${pub##*/}"
 
 	${KEYPASS:+env KEYPASS="$KEYPASS"} openssl req -x509 \
