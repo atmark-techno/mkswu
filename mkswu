@@ -156,6 +156,7 @@ usage() {
 	info
 	info "Key generation options:"
 	info "  --aes         generate AES (encryption) key, not signing key"
+	info "  --out         specify output, will not update config"
 	info "  --noprompt    do not ask questions interactively"
 	info "Signing key options:"
 	info "  --key-alg     signing key algorithm, rsa-<size>, ec-<curve>, or ml-dsa-<size>"
@@ -2302,6 +2303,10 @@ mkswu_genkey_aes() {
 	local oldumask
 
 	[ $# -gt 0 ] && error "--%s had extra arguments?" "$(mode_to_opt "$MODE")"
+	if [ -n "$OUT" ]; then
+		info "Using provided path %s" "$OUT"
+		ENCRYPT_KEYFILE="$OUT"
+	fi
 	if [ -z "$ENCRYPT_KEYFILE" ]; then
 		info "Info: using default aes key path"
 		ENCRYPT_KEYFILE="$CONFIG_DIR/swupdate.aes-key"
@@ -2310,6 +2315,7 @@ mkswu_genkey_aes() {
 			|| error "Could not update %s in %s" "ENCRYPT_KEYFILE" "$CONFIG"
 	fi
 	while [ -s "$ENCRYPT_KEYFILE" ]; do
+		[ -n "$OUT" ] && error "%s already exists" "$ENCRYPT_KEYFILE"
 		if [ -n "$NOPROMPT" ]; then
 			warning "%s already exists, skipping" "$ENCRYPT_KEYFILE"
 			return
@@ -2359,6 +2365,10 @@ mkswu_genkey_sign() {
 	local DAYS="${GENKEY_DAYS:-$((5*365))}"
 
 	[ $# -gt 0 ] && error "--%s had extra arguments?" "$(mode_to_opt "$MODE")"
+	if [ -n "$OUT" ]; then
+		PRIVKEY="${OUT%.*}.key"
+		PUBKEY="${OUT%.*}.pem"
+	fi
 	[ -n "$PRIVKEY" ] || error "PRIVKEY is not set in config file"
 	[ -n "$PUBKEY" ] || error "PUBKEY is not set in config file"
 	[ -z "$NOPROMPT" ] || [ -n "$GENKEY_CN" ] \
@@ -2399,6 +2409,7 @@ mkswu_genkey_sign() {
 		fi
 	done
 	while [ -s "$priv" ] && [ -s "$pub" ]; do
+		[ -n "$OUT" ] && error "%s already exists" "$priv / $pub"
 		if [ -n "$NOPROMPT" ]; then
 			warning "%s already exists, skipping" "$priv"
 			return
@@ -2573,7 +2584,7 @@ mkswu_internal() {
 	mkcpio)
 		[ $# -lt 1 ] && error "%s requires an argument" "--internal $command"
 		OUT="$1"
-		[ "${OUT%.swu}" != "$OUT" ] || error "%s must end with .swu" "$OUT"
+		[ "${OUT%.swu}" != "$OUT" ] || error "%s must end in %s" "$OUT" ".swu"
 		OUTDIR=$(dirname -- "$OUT")/.$(basename -- "$OUT" .swu)
 		shift
 		FILES_FIRST=""
@@ -3339,7 +3350,19 @@ local MKSWU_NO_SPECIAL_VERSION_CHECK=1
 		"-o"|"--out")
 			[ $# -lt 1 ] && error "%s requires an argument" "$ARG"
 			OUT="$1"
-			[ "${OUT%.swu}" != "$OUT" ] || error "%s must end with .swu" "$OUT"
+			case "$MODE" in
+			genkey_sign)
+				case "$OUT" in
+				*.key|*.pem) ;;
+				*) error "%s must end in %s" "$OUT" ".key/.pem";;
+				esac
+				;;
+			genkey_aes)
+				[ "${OUT%.aes-key}" != "$OUT" ] || error "%s must end in %s" "$OUT" .aes-key
+				;;
+			"") [ "${OUT%.swu}" != "$OUT" ] || error "%s must end in %s" "$OUT" .swu;;
+			*) error "%s is incompatible with --%s" "$ARG" "$(mode_to_opt "$MODE")"
+			esac
 			SKIP=1
 			;;
 		"-vv"*)
@@ -3500,7 +3523,6 @@ local MKSWU_NO_SPECIAL_VERSION_CHECK=1
 	USER_PUBKEYS="$PUBKEY"
 
 	if [ -n "$MODE" ]; then
-		[ -n "$OUT" ] && error "%s is incompatible with --%s" "out" "$(mode_to_opt "$MODE")"
 		"mkswu_$MODE" "$@"
 		exit
 	fi

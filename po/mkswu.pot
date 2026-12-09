@@ -117,6 +117,9 @@ msgstr ""
 msgid "  --aes         generate AES (encryption) key, not signing key"
 msgstr ""
 #: mkswu
+msgid "  --out         specify output, will not update config"
+msgstr ""
+#: mkswu
 msgid "  --noprompt    do not ask questions interactively"
 msgstr ""
 #: mkswu
@@ -537,10 +540,16 @@ msgstr ""
 msgid "You can know check mkswu works with new config and remove the old directory"
 msgstr ""
 #: mkswu
+msgid "Using provided path %s"
+msgstr ""
+#: mkswu
 msgid "Info: using default aes key path"
 msgstr ""
 #: mkswu
 msgid "Could not update %s in %s"
+msgstr ""
+#: mkswu
+msgid "%s already exists"
 msgstr ""
 #: mkswu
 msgid "%s already exists, skipping"
@@ -633,7 +642,7 @@ msgstr ""
 msgid "%s requires an even number of arguments"
 msgstr ""
 #: mkswu
-msgid "%s must end with .swu"
+msgid "%s must end in %s"
 msgstr ""
 #: mkswu
 msgid "Packing:\\n%s"
@@ -810,13 +819,13 @@ msgstr ""
 msgid "mkswu not installed and could not guess mkswu version from git"
 msgstr ""
 #: mkswu
+msgid "%s is incompatible with --%s"
+msgstr ""
+#: mkswu
 msgid "Only v can be repeated in -vvv..."
 msgstr ""
 #: mkswu
 msgid "Only q can be repeated in -qqq..."
-msgstr ""
-#: mkswu
-msgid "%s is incompatible with --%s"
 msgstr ""
 #: mkswu
 msgid "%s must be passed after %s"

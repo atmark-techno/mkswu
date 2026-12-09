@@ -155,6 +155,10 @@ msgid "  --aes         generate AES (encryption) key, not signing key"
 msgstr ""
 
 #: mkswu
+msgid "  --out         specify output, will not update config"
+msgstr ""
+
+#: mkswu
 msgid "  --noprompt    do not ask questions interactively"
 msgstr ""
 
@@ -715,6 +719,10 @@ msgid "You can know check mkswu works with new config and remove the old directo
 msgstr "mkswu が新しい構成で動作することを確認してから古いディレクトリを削除してください。"
 
 #: mkswu
+msgid "Using provided path %s"
+msgstr ""
+
+#: mkswu
 msgid "Info: using default aes key path"
 msgstr "info: 暗号化鍵のデフォルトパスを使います。"
 
@@ -723,8 +731,12 @@ msgid "Could not update %s in %s"
 msgstr "%s を %s に更新できませんでした。"
 
 #: mkswu
+msgid "%s already exists"
+msgstr "%s はすでに存在します。"
+
+#: mkswu
 msgid "%s already exists, skipping"
-msgstr "%s はすでに存在します。このファイルの作成を中止します。"
+msgstr "%s はすでに存在します。次に進みます。"
 
 #: mkswu
 msgid "%s already exists, generate new key? [Y/n]"
@@ -843,8 +855,8 @@ msgid "%s requires an even number of arguments"
 msgstr "%s の引数の数は偶数である必要があります。"
 
 #: mkswu
-msgid "%s must end with .swu"
-msgstr "%s は「.swu」で終わらせてください。"
+msgid "%s must end in %s"
+msgstr "%s は「%s」で終わらせてください。"
 
 #: mkswu
 msgid "Packing:\\n%s"
@@ -1079,16 +1091,16 @@ msgid "mkswu not installed and could not guess mkswu version from git"
 msgstr "mkswu のバージョンが分かりませんでした。"
 
 #: mkswu
+msgid "%s is incompatible with --%s"
+msgstr "%s と --%s は同時に使えません。"
+
+#: mkswu
 msgid "Only v can be repeated in -vvv..."
 msgstr "-vvv... のようにvしか繰り返し指定できません。"
 
 #: mkswu
 msgid "Only q can be repeated in -qqq..."
 msgstr "-qqq... のようにqしか繰り返し指定できません。"
-
-#: mkswu
-msgid "%s is incompatible with --%s"
-msgstr "%s と --%s は同時に使えません。"
 
 #: mkswu
 msgid "%s must be passed after %s"
