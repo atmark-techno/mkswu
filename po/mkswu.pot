@@ -114,13 +114,25 @@ msgstr ""
 msgid "Key generation options:"
 msgstr ""
 #: mkswu
-msgid "  --cn          common name for key (mandatory for signing key)"
+msgid "  --aes         generate AES (encryption) key, not signing key"
 msgstr ""
 #: mkswu
-msgid "  --plain       generate signing key without encryption"
+msgid "  --noprompt    do not ask questions interactively"
 msgstr ""
 #: mkswu
-msgid "  --aes         generate aes key instead of default rsa key pair"
+msgid "Signing key options:"
+msgstr ""
+#: mkswu
+msgid "  --key-alg     signing key algorithm, rsa-<size>, ec-<curve>, or ml-dsa-<size>"
+msgstr ""
+#: mkswu
+msgid "                (example: rsa-4096, ec-secp521r1, ml-dsa-87)"
+msgstr ""
+#: mkswu
+msgid "  --cn          common name for key (mandatory if non-interactive)"
+msgstr ""
+#: mkswu
+msgid "  --plain       do not encrypt signing key (openssl default)"
 msgstr ""
 #: mkswu
 msgid "%s does not exist"
@@ -556,6 +568,9 @@ msgid "PUBKEY is not set in config file"
 msgstr ""
 #: mkswu
 msgid "%s must be set if using %s"
+msgstr ""
+#: mkswu
+msgid "Unsupported algorithm '%s'. Use one of:\\n%s"
 msgstr ""
 #: mkswu
 msgid "%s already exists, generate new key pair? [Y/n]"

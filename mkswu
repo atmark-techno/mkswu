@@ -155,9 +155,13 @@ usage() {
 	info "<component> must be extra_os.* in order to update rootfs"
 	info
 	info "Key generation options:"
-	info "  --cn          common name for key (mandatory for signing key)"
-	info "  --plain       generate signing key without encryption"
-	info "  --aes         generate aes key instead of default rsa key pair"
+	info "  --aes         generate AES (encryption) key, not signing key"
+	info "  --noprompt    do not ask questions interactively"
+	info "Signing key options:"
+	info "  --key-alg     signing key algorithm, rsa-<size>, ec-<curve>, or ml-dsa-<size>"
+	info "                (example: rsa-4096, ec-secp521r1, ml-dsa-87)"
+	info "  --cn          common name for key (mandatory if non-interactive)"
+	info "  --plain       do not encrypt signing key (openssl default)"
 }
 
 write_line() {
@@ -2002,6 +2006,42 @@ check_duplicate_files() {
 	[ -z "$duplicates" ] || error "Duplicate files detected in sw-description: duplicate swdesc_* commands?\n%s" "$duplicates"
 }
 
+set_sign_digest() {
+	local seen_mldsa="" seen_traditional=""
+
+	# skip if MKSWU_SIGN_DIGEST already set
+	[ -n "$MKSWU_SIGN_DIGEST" ] && return
+
+
+	# openssl 3.x lacks default digest for ml-dsa key, so running the normal sign
+	# command without -md xx fails
+	# openssl 4 defaults to shake256 for mldsa so try to respect the same, with
+	# the constraint that any traditional key being presend will not support
+	# shake so fall back to sha512 in that case
+	while [ $# -gt 1 ]; do
+		case "$1" in
+		-signer)
+			if openssl x509 -noout -text -in "$2" 2>/dev/null \
+				| grep 'Public Key Algo' \
+				| grep -q ML-DSA; then
+				seen_mldsa=1
+			else
+				seen_traditional=1
+			fi
+			shift 2
+			;;
+		*) shift;;
+		esac
+	done
+	if [ -n "$seen_mldsa" ]; then
+		if [ -n "$seen_traditional" ]; then
+			MKSWU_SIGN_DIGEST=sha512
+		else
+			MKSWU_SIGN_DIGEST=shake256
+		fi
+	fi
+}
+
 sign() {
 	local file="$OUTDIR/$1" priv p pub pass pass_idx=0
 
@@ -2038,6 +2078,9 @@ sign() {
 		fi
 		set -- "$@" -signer "$pub" -inkey "$p"
 	done
+
+	set_sign_digest "$@"
+	[ -n "$MKSWU_SIGN_DIGEST" ] && set -- "$@" -md "$MKSWU_SIGN_DIGEST"
 
 	# allow some retries for password failures (interactive mode only)
 	local retries=0
@@ -2313,7 +2356,6 @@ mkswu_genkey_aes() {
 
 mkswu_genkey_sign() {
 	local oldumask extrakey="" priv pub
-	local CURVE="${GENKEY_CURVE:-secp384r1}"
 	local DAYS="${GENKEY_DAYS:-$((5*365))}"
 
 	[ $# -gt 0 ] && error "--%s had extra arguments?" "$(mode_to_opt "$MODE")"
@@ -2321,6 +2363,24 @@ mkswu_genkey_sign() {
 	[ -n "$PUBKEY" ] || error "PUBKEY is not set in config file"
 	[ -z "$NOPROMPT" ] || [ -n "$GENKEY_CN" ] \
 		|| error "%s must be set if using %s" "--cn" "--noprompt"
+
+	local key_alg key_alg_opt=""
+	case "$GENKEY_ALG" in
+	rsa-*)
+		key_alg=rsa;
+		case "${GENKEY_ALG#*-}" in
+		2048|3072|4096) ;;
+		*) error "Unsupported algorithm '%s'. Use one of:\n%s" "$GENKEY_ALG" "rsa-4096, rsa-3072, rsa-2048";;
+		esac
+		key_alg_opt=rsa_keygen_bits:${GENKEY_ALG#*-}
+		;;
+	# ecc already checks the curve makes sense
+	ec-*) key_alg=ec; key_alg_opt=ec_paramgen_curve:${GENKEY_ALG#*-};;
+	"") key_alg=ec; key_alg_opt=ec_paramgen_curve:${GENKEY_CURVE:-secp384r1};;
+	# no option for ml-dsa-xy?
+	ml-dsa-*) key_alg=$GENKEY_ALG;;
+	*) error "Unsupported algorithm '%s'. Use one of:\n%s" "$GENKEY_ALG" "ec-* (ec-secp384r1), rsa-* (rsa-4096), ml-dsa-* (ml-dsa-65)";;
+	esac
 
 	while [ "$priv" != "$PRIVKEY" ]; do
 		priv=${PRIVKEY%%,*}
@@ -2369,7 +2429,7 @@ mkswu_genkey_sign() {
 
 	info "Creating signing key %s and its public counterpart %s" "$priv" "${pub##*/}"
 
-	openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:"$CURVE" \
+	openssl req -x509 -newkey "$key_alg" ${key_alg_opt:+-pkeyopt "$key_alg_opt"} \
 		-keyout "$priv.tmp" -out "$pub.tmp" -subj "/O=SWUpdate/CN=$GENKEY_CN" \
 		${GENKEY_PLAIN:+-nodes} ${pass:+-passout $pass} \
 		-days "$DAYS" || error "Generating certificate/key pair failed"
@@ -3158,7 +3218,7 @@ function check_order(image)
 end'
 
 	# mode options
-	local GENKEY_PLAIN="" GENKEY_CN=""
+	local GENKEY_PLAIN="" GENKEY_CN="" GENKEY_ALG=""
 	local VERSION_BASE=""
 	local SHOW_RAW=""
 	local NOPROMPT=""
@@ -3363,6 +3423,12 @@ local MKSWU_NO_SPECIAL_VERSION_CHECK=1
 		"--plain")
 			[ "$MODE" = "genkey_sign" ] || error "%s must be passed after %s" "$ARG" "--genkey"
 			GENKEY_PLAIN=1
+			;;
+		"--key-alg")
+			[ "$MODE" = "genkey_sign" ] || error "%s must be passed after %s" "$ARG" "--genkey"
+			[ $# -lt 1 ] && error "%s requires an argument" "$ARG"
+			GENKEY_ALG="$1"
+			SKIP=1
 			;;
 		"--cn")
 			[ "$MODE" = "genkey_sign" ] || error "%s must be passed after %s" "$ARG" "--genkey"
