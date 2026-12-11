@@ -19,4 +19,4 @@ swdesc_command --extra-os \
 # - ensure file mode is correct (NetworkManager ignores "insecure" files)
 chmod 0600 setting.nmconnection
 # - and send the file
-swddesc_files --extra-os --dest /etc/NetworkManager/system-connections setting.nmconnection
+swdesc_files --extra-os --dest /etc/NetworkManager/system-connections setting.nmconnection
