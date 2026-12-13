@@ -353,7 +353,7 @@ mount_target_rootfs() {
 		# `-O ^bgt` option is only supported on ABOS 3.19+
 		local features=""
 		mkfs.btrfs -O list-all 2>&1 | grep -q block-group-tree && features="^bgt"
-		mkfs.btrfs -q -L "rootfs_${ab}" -m DUP -R free-space-tree -O "$features" -f "$dev" \
+		mkfs.btrfs -q -L "rootfs_${ab}" -m DUP -O "$features" -f "$dev" \
 			|| error "Could not reformat $dev"
 		;;
 	ext4)
