@@ -579,6 +579,21 @@ msgstr ""
 msgid "Enter certificate common name:"
 msgstr ""
 #: mkswu
+msgid "Enter private key password (4-1024 char)"
+msgstr ""
+#: mkswu
+msgid "Empty key password is not recommended, re-enter empty to confirm"
+msgstr ""
+#: mkswu
+msgid "Must be between 4 and 1024 characters long"
+msgstr ""
+#: mkswu
+msgid "private key password (confirm):"
+msgstr ""
+#: mkswu
+msgid "Passwords do not match"
+msgstr ""
+#: mkswu
 msgid "Creating signing key %s and its public counterpart %s"
 msgstr ""
 #: mkswu
@@ -625,21 +640,6 @@ msgid "Successfully generated %s"
 msgstr ""
 #: mkswu
 msgid "Unrecognized internal command %s"
-msgstr ""
-#: mkswu
-msgid "Enter private key password (4-1024 char)"
-msgstr ""
-#: mkswu
-msgid "Empty key password is not recommended, re-enter empty to confirm"
-msgstr ""
-#: mkswu
-msgid "Must be between 4 and 1024 characters long"
-msgstr ""
-#: mkswu
-msgid "private key password (confirm):"
-msgstr ""
-#: mkswu
-msgid "Passwords do not match"
 msgstr ""
 #: mkswu
 msgid "Use AES encryption? (N/y)"

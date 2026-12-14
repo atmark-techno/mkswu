@@ -2427,9 +2427,34 @@ mkswu_genkey_sign() {
 		prompt GENKEY_CN "Enter certificate common name:"
 	done
 
+	local KEYPASS="" KEYPASS_CONFIRM
+	if [ -z "$pass$GENKEY_PLAIN" ]; then
+		while true; do
+			PASS=1 prompt KEYPASS "Enter private key password (4-1024 char)"
+			if [ -z "$KEYPASS" ]; then
+				info "Empty key password is not recommended, re-enter empty to confirm"
+			elif [ "${#KEYPASS}" -lt 4 ] || [ "${#KEYPASS}" -gt 1024 ]; then
+				info "Must be between 4 and 1024 characters long"
+				continue
+			fi
+			PASS=1 prompt KEYPASS_CONFIRM "private key password (confirm):"
+			if [ "$KEYPASS" != "$KEYPASS_CONFIRM" ]; then
+				info "Passwords do not match"
+				continue
+			fi
+			break
+		done
+		if [ -n "$KEYPASS" ]; then
+			pass=env:KEYPASS
+		else
+			local GENKEY_PLAIN=1
+		fi
+	fi
+
 	info "Creating signing key %s and its public counterpart %s" "$priv" "${pub##*/}"
 
-	openssl req -x509 -newkey "$key_alg" ${key_alg_opt:+-pkeyopt "$key_alg_opt"} \
+	${KEYPASS:+env KEYPASS="$KEYPASS"} openssl req -x509 \
+		-newkey "$key_alg" ${key_alg_opt:+-pkeyopt "$key_alg_opt"} \
 		-keyout "$priv.tmp" -out "$pub.tmp" -subj "/O=SWUpdate/CN=$GENKEY_CN" \
 		${GENKEY_PLAIN:+-nodes} ${pass:+-passout $pass} \
 		-days "$DAYS" || error "Generating certificate/key pair failed"
@@ -2568,37 +2593,9 @@ mkswu_internal() {
 }
 
 mkinit_genkey() {
-	local GENKEY_CN
-	local KEYPASS KEYPASS_CONFIRM
-
 	[ -e "$PUBKEY" ] && [ -e "$PRIVKEY" ] && return
 
-	while [ -z "$GENKEY_CN" ]; do
-		prompt GENKEY_CN "Enter certificate common name:"
-	done
-
-	while true; do
-		PASS=1 prompt KEYPASS "Enter private key password (4-1024 char)"
-		if [ -z "$KEYPASS" ]; then
-			info "Empty key password is not recommended, re-enter empty to confirm"
-		elif [ "${#KEYPASS}" -lt 4 ] || [ "${#KEYPASS}" -gt 1024 ]; then
-			info "Must be between 4 and 1024 characters long"
-			continue
-		fi
-		PASS=1 prompt KEYPASS_CONFIRM "private key password (confirm):"
-		if [ "$KEYPASS" != "$KEYPASS_CONFIRM" ]; then
-			info "Passwords do not match"
-			continue
-		fi
-		break
-	done
-
-	if [ -n "$KEYPASS" ]; then
-		echo "$KEYPASS" | PRIVKEY_PASS="stdin" \
-			VERBOSE=1 NOPROMPT=1 mkswu_genkey_sign
-	else
-		GENKEY_PLAIN=1 VERBOSE=1 NOPROMPT=1 mkswu_genkey_sign
-	fi || exit 1
+	VERBOSE=1 mkswu_genkey_sign
 
 	# Also prompt for encryption
 	[ -n "$ENCRYPT_KEYFILE" ] && [ -e "$ENCRYPT_KEYFILE" ] && return

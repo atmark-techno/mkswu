@@ -771,6 +771,26 @@ msgid "Enter certificate common name:"
 msgstr "証明書のコモンネーム(一般名)を入力してください:"
 
 #: mkswu
+msgid "Enter private key password (4-1024 char)"
+msgstr "証明書の鍵のパスワードを入力ください（4-1024文字）"
+
+#: mkswu
+msgid "Empty key password is not recommended, re-enter empty to confirm"
+msgstr "空のパスワードは推奨しません。もう一度空のパスワードを入力すると進みます。"
+
+#: mkswu
+msgid "Must be between 4 and 1024 characters long"
+msgstr "パスワードは4-1024文字でなければなりません。"
+
+#: mkswu
+msgid "private key password (confirm):"
+msgstr "証明書の鍵のパスワード（確認）:"
+
+#: mkswu
+msgid "Passwords do not match"
+msgstr "パスワードが一致しません。"
+
+#: mkswu
 msgid "Creating signing key %s and its public counterpart %s"
 msgstr "署名鍵 %s と証明書 %s を作成します。"
 
@@ -833,26 +853,6 @@ msgstr "%s を作成しました。"
 #: mkswu
 msgid "Unrecognized internal command %s"
 msgstr "%s コマンドを認識できません"
-
-#: mkswu
-msgid "Enter private key password (4-1024 char)"
-msgstr "証明書の鍵のパスワードを入力ください（4-1024文字）"
-
-#: mkswu
-msgid "Empty key password is not recommended, re-enter empty to confirm"
-msgstr "空のパスワードは推奨しません。もう一度空のパスワードを入力すると進みます。"
-
-#: mkswu
-msgid "Must be between 4 and 1024 characters long"
-msgstr "パスワードは4-1024文字でなければなりません。"
-
-#: mkswu
-msgid "private key password (confirm):"
-msgstr "証明書の鍵のパスワード（確認）:"
-
-#: mkswu
-msgid "Passwords do not match"
-msgstr "パスワードが一致しません。"
 
 #: mkswu
 msgid "Use AES encryption? (N/y)"
