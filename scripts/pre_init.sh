@@ -177,8 +177,9 @@ check_atmark_kernel_version() {
 	# We can't rely on apk here (files get copied on update without metadata), so rely on uname:
 	# atmark kernels version get set in APKBUILD to `x.y.z-$pkgrel-$flavor` e.g. `5.10.266-0-at`,
 	# whereas kernels built manually will have x.y.z-at0 (since 5.10.236-r2, just 'x.y.z' before)
+	# (or 5.10.276-cip81-0-at vs 5.10.276-cip81-at0)
 	if ! [ -e /lib/modules/abos_kernel_upgrade_non_at ] \
-	    && ! echo "$installed_kver" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+-at$'; then
+	    && ! echo "$installed_kver" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-cip[0-9]*)?-[0-9]+-at$'; then
 		skip_atmark_kernel_version "it does not look like you are using an official kernel ($installed_kver)," \
 			"run abos-ctrl restore-kernel or create /lib/modules/abos_kernel_upgrade_non_at"
 		return
