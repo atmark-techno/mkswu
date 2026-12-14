@@ -58,14 +58,20 @@ update_swupdate_certificate()  {
 			public_onetime_path="$cert"
 			;;
 		# certificate for atmark are handled separately
-		# atmark-2|atmark-3
+		# atmark-2|atmark-4
 		"MFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAERkRP5eTXBTG760gEmBfCBz4fWyYfUx3a+sYyHe4uc1sQN2bavxfaBlJmyGI4MY/Pkjh5FDVcddZfil552WUoWQ=="| \
-		"MFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAE6IZHb+5RM8wxXWB8NdVpy5k7THY61SKP7+4GqegW2SDJ3yYUYuwL7MZVjKtauUYUYQVvKzEc+ghxOdQgModzfA==")
+		"MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEyXB6tCzx7ub7OoExiqedA3LtjkXKgMrFbN9H/1MABNLFdF/IRJ2mZNOAf1GZEXI90aM3vv5XCRHnnVdxdeyrq9xf9ojK6cvCG9BlfZC1DsGsUjVdGLTC5IcQvKUqrXb4")
 			# atmark certificates: delete if we have new ones, or just keep.
 			if [ -n "$atmark_present" ]; then
 				rm -f "$cert" \
 					|| error "Could not remove temporary file"
 			fi
+			atmark_seen=1
+			;;
+		# atmark-3
+		"MFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAE6IZHb+5RM8wxXWB8NdVpy5k7THY61SKP7+4GqegW2SDJ3yYUYuwL7MZVjKtauUYUYQVvKzEc+ghxOdQgModzfA==")
+			# was never used, delete immediately
+			rm -f "$cert" || error "Could not remove temporary file"
 			atmark_seen=1
 			;;
 		# atmark-1

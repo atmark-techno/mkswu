@@ -76,10 +76,10 @@ fail_atmark_new_container() {
 	# for tests
 	local CONTAINER_CONF_DIR="${CONTAINER_CONF_DIR:-/etc/atmark/containers}"
 
-	# Only check updates signed with atmark keys.
+	# Only check updates signed with atmark keys (atmark-2, atmark-4)
 	# The binary public key is embedded in .sig (ASN1)
 	local ATMARK_KEYS="3056301006072a8648ce3d020106052b8104000a0342000446444fe5e4d70531bbeb48049817c2073e1f5b261f531ddafac6321dee2e735b103766dabf17da065266c86238318fcf92387914355c75d65f8a5e79d9652859
-3056301006072a8648ce3d020106052b8104000a03420004e886476fee5133cc315d607c35d569cb993b4c763ad5228fefee06a9e816d920c9df261462ec0becc6558cab5ab9461461056f2b311cfa087139d4203287737c"
+3076301006072a8648ce3d020106052b8104002203620004c9707ab42cf1eee6fb3a81318aa79d0372ed8e45ca80cac56cdf47ff530004d2c5745fc8449da664d3807f519911723dd1a337befe570911e79d577175ecababdc5ff688cae9cbc21bd0657d90b50ec1ac52355d18b4c2e48710bca52aad76f8"
 	xxd -p "$SWDESC.sig" | tr -d '\n' \
 			| grep -qF "$ATMARK_KEYS" \
 		|| return 0

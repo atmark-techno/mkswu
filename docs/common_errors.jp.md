@@ -133,11 +133,11 @@ MIIBvzCCAWagAwIBAgIUfagaF9RAjO2+x54PMqIlZkain9MwCgYIKoZIzj0EAwIw
 ...
 LAzCERFEjT1UH1NutbSZr5IFdQ==
 -----END CERTIFICATE-----
-# atmark-3
+# atmark-4
 -----BEGIN CERTIFICATE-----
-MIIBwTCCAWagAwIBAgIUXXINCBvN9qSiMBms8SNnRZ3BZG0wCgYIKoZIzj0EAwIw
+MIICATCCAYagAwIBAgIURzn/NC763PsjeqcOK8HOvrtNXuQwCgYIKoZIzj0EAwIw
 ...
-LTteeyDeKJOYWXWvi9lRUx7jY6WR
+KkTeHcbjjs1oeddYcxzEQcudnkPSAaU+GbNeAqn9Nl/eMBLzyg==
 -----END CERTIFICATE-----
 # swupdate.pem: my common name
 -----BEGIN CERTIFICATE-----
