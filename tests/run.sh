@@ -19,6 +19,7 @@ fi
 ./mkswu_install.sh
 ./code_sanity.sh
 ./versions.sh
+./genkey.sh
 
 if command -v dash >/dev/null; then
 	dash ./scripts.sh

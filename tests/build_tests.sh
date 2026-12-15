@@ -358,18 +358,6 @@ checkpass init abos-web-admin abosweb_testpass
 dir="$TESTS_DIR/out/init/.initial_setup" check swdesc usermod
 dir="$TESTS_DIR/out/init/.initial_setup" check swdesc swupdate-url
 
-rm -rf "$TESTS_DIR/out/genkey"
-"$MKSWU" --config-dir "$TESTS_DIR/out/genkey" --genkey --cn test --plain
-echo y | "$MKSWU" --config-dir "$TESTS_DIR/out/genkey" --genkey --cn test --plain --config-add multisig_installnew
-(
-	CONFIG_DIR="$TESTS_DIR/out/genkey"
-	. ../mkswu.conf.defaults
-	. "$CONFIG_DIR/mkswu.conf"
-	[ "$UPDATE_CERTS" = "$TESTS_DIR/out/genkey/swupdate-2.pem" ] || error "bad UPDATE_CERTS: $UPDATE_CERTS"
-	[ "$PUBKEY" = "$TESTS_DIR/out/genkey/swupdate.pem,$TESTS_DIR/out/genkey/swupdate-2.pem" ] || error "bad PUBKEY: $PUBKEY"
-	[ "$PRIVKEY" = "$TESTS_DIR/out/genkey/swupdate.key,$TESTS_DIR/out/genkey/swupdate-2.key" ] || error "bad PRIVKEY: $PRIVKEY"
-) || error "genkey test failed"
-
 # check version update
 DESC="$TESTS_DIR/out/version_update.desc"
 echo 'swdesc_option component=foo version=1' > "$DESC"
