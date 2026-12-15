@@ -2465,6 +2465,11 @@ mkswu_genkey_sign() {
 		pub="${pub}-$idx.pem"
 		[ -z "$GENKEY_CONFIG_ADD" ] && GENKEY_CONFIG_ADD=ask
 	done
+
+	while [ -z "$GENKEY_CN" ]; do
+		prompt GENKEY_CN "Enter certificate common name:"
+	done
+
 	local newcert
 	newcert=$(replace_configdir_prefix "$pub")
 	orig_pub=$(replace_configdir_prefix_list "$orig_pub")
@@ -2513,10 +2518,6 @@ mkswu_genkey_sign() {
 		done
 	fi
 	[ "$GENKEY_CONFIG_ADD" = ask ] && GENKEY_CONFIG_ADD="multisig_installnew"
-
-	while [ -z "$GENKEY_CN" ]; do
-		prompt GENKEY_CN "Enter certificate common name:"
-	done
 
 	local KEYPASS="" KEYPASS_CONFIRM
 	if [ -z "$pass$GENKEY_PLAIN" ]; then

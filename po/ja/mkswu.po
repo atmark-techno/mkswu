@@ -791,6 +791,10 @@ msgid "%s already exists, generate new key pair? [Y/n]"
 msgstr "%s はすでに存在します。新しい鍵を作成しますか？ [Y/n]"
 
 #: mkswu
+msgid "Enter certificate common name:"
+msgstr "証明書のコモンネーム(一般名)を入力してください:"
+
+#: mkswu
 msgid "How should the new key/cert be added to %s?"
 msgstr "%s に新しい鍵/証明書をどのように追加しますか？"
 
@@ -845,10 +849,6 @@ msgstr " 4. 設定しない"
 #: mkswu
 msgid "How should we modify the config? (default 1)"
 msgstr "設定をどのように変更しますか？ (デフォルト: 1) "
-
-#: mkswu
-msgid "Enter certificate common name:"
-msgstr "証明書のコモンネーム(一般名)を入力してください:"
 
 #: mkswu
 msgid "Enter private key password (4-1024 char)"

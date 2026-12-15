@@ -594,6 +594,9 @@ msgstr ""
 msgid "%s already exists, generate new key pair? [Y/n]"
 msgstr ""
 #: mkswu
+msgid "Enter certificate common name:"
+msgstr ""
+#: mkswu
 msgid "How should the new key/cert be added to %s?"
 msgstr ""
 #: mkswu
@@ -634,9 +637,6 @@ msgid " 4. Do nothing"
 msgstr ""
 #: mkswu
 msgid "How should we modify the config? (default 1)"
-msgstr ""
-#: mkswu
-msgid "Enter certificate common name:"
 msgstr ""
 #: mkswu
 msgid "Enter private key password (4-1024 char)"
