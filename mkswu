@@ -163,6 +163,8 @@ usage() {
 	info "                (example: rsa-4096, ec-secp521r1, ml-dsa-87)"
 	info "  --cn          common name for key (mandatory if non-interactive)"
 	info "  --plain       do not encrypt signing key (openssl default)"
+	info "  --config-add  how to add to config (multisig_installnew, oldsig_installboth"
+	info "                or oldsig_installnew; default multisig_installnew)"
 }
 
 write_line() {
@@ -2280,15 +2282,24 @@ mkswu_import() {
 	info "You can know check mkswu works with new config and remove the old directory"
 }
 
-absolutize_list() {
-	local IFS=, f comma=""
+iterate_comma_list() {
+	local IFS=, transform="$1" check="$2" item comma=""
+	shift 2
 	# shellcheck disable=SC2048 ## split on purpose
-	for f in $*; do
-		f=$(realpath "$f")
-		[ -e "$f" ] || error "%s does not exist" "$f"
-		printf "%s%s" "$comma" "$f"
+	for item in $*; do
+		item=$("$transform" "$item") || exit
+		"$check" "$item"
+		printf "%s%s" "$comma" "$item"
 		comma=,
 	done
+}
+
+check_exists() {
+	[ -e "$1" ] || error "%s does not exist" "$1"
+}
+
+absolutize_list() {
+	iterate_comma_list realpath check_exists "$@"
 }
 
 absolutize_file_paths() {
@@ -2298,6 +2309,21 @@ absolutize_file_paths() {
 		|| [ "${ENCRYPT_KEYFILE#/}" != "$ENCRYPT_KEYFILE" ] \
 		|| ENCRYPT_KEYFILE=$(realpath "$ENCRYPT_KEYFILE")
 }
+
+replace_configdir_prefix() {
+	local f="$1"
+	f="${f#"$CONFIG_DIR"}"
+	if [ "$f" != "$1" ]; then
+		echo "\$CONFIG_DIR/${f#/}"
+	else
+		echo "$f"
+	fi
+}
+
+replace_configdir_prefix_list() {
+	iterate_comma_list replace_configdir_prefix : "$@"
+}
+
 
 mkswu_genkey_aes() {
 	local oldumask
@@ -2361,7 +2387,8 @@ mkswu_genkey_aes() {
 }
 
 mkswu_genkey_sign() {
-	local oldumask extrakey="" priv pub
+	local oldumask priv pub
+	local orig_priv="$PRIVKEY" orig_pub="$PUBKEY"
 	local DAYS="${GENKEY_DAYS:-$((5*365))}"
 
 	[ $# -gt 0 ] && error "--%s had extra arguments?" "$(mode_to_opt "$MODE")"
@@ -2390,6 +2417,11 @@ mkswu_genkey_sign() {
 	# no option for ml-dsa-xy?
 	ml-dsa-*) key_alg=$GENKEY_ALG;;
 	*) error "Unsupported algorithm '%s'. Use one of:\n%s" "$GENKEY_ALG" "ec-* (ec-secp384r1), rsa-* (rsa-4096), ml-dsa-* (ml-dsa-65)";;
+	esac
+
+	case "$GENKEY_CONFIG_ADD" in
+	multisig_installnew|oldsig_installnew|oldsig_installboth|"") ;;
+	*) error "--config-add must be one of multisig_installnew, oldsig_installboth or oldsig_installnew";;
 	esac
 
 	while [ "$priv" != "$PRIVKEY" ]; do
@@ -2431,8 +2463,56 @@ mkswu_genkey_sign() {
 		idx=$((idx+1))
 		priv="${priv}-$idx.key"
 		pub="${pub}-$idx.pem"
-		extrakey=1
+		[ -z "$GENKEY_CONFIG_ADD" ] && GENKEY_CONFIG_ADD=ask
 	done
+	local newcert
+	newcert=$(replace_configdir_prefix "$pub")
+	orig_pub=$(replace_configdir_prefix_list "$orig_pub")
+	orig_priv=$(replace_configdir_prefix_list "$orig_priv")
+	case ",$orig_pub," in
+	*,"$newcert",*)
+		# don't add if already present even if requested explicitly
+		GENKEY_CONFIG_ADD=""
+		;;
+	esac
+	if [ "$GENKEY_CONFIG_ADD" = ask ] && [ -z "$NOPROMPT" ]; then
+		info
+		info "How should the new key/cert be added to %s?" "$CONFIG"
+		info " 1. Sign SWUs with old and new key, install only new certificate"
+		info "    (this requires ABOS 4.1 or newer to install, SWUs generated this"
+		info "     way can be installed after transition and old SWUs will no longer"
+		info "     be installable immediately)"
+		info " 2. Sign SWUs with old key, install both certificates"
+		info "    (this still trusts the old certificate so old SWUs can still be"
+		info "     installed, after installing SWUs on device another config update"
+		info "     is required to use new key and stop trusting the old certificates)"
+		info " 3. Sign SWUs with old key, install only new certificate"
+		info "    (SWUs will no longer be installable after the next install and another"
+		info "     config update is required to start signing with the new key)"
+		info " 4. Do nothing"
+		while true; do
+			prompt GENKEY_CONFIG_ADD "How should we modify the config? (default 1)"
+			case "$GENKEY_CONFIG_ADD" in
+			""|1)
+				GENKEY_CONFIG_ADD=multisig_installnew
+				;;
+			2)
+				GENKEY_CONFIG_ADD=oldsig_installboth
+				;;
+			3)
+				GENKEY_CONFIG_ADD=oldsig_installnew
+				;;
+			4)
+				GENKEY_CONFIG_ADD=""
+				;;
+			*)
+				continue
+				;;
+			esac
+			break
+		done
+	fi
+	[ "$GENKEY_CONFIG_ADD" = ask ] && GENKEY_CONFIG_ADD="multisig_installnew"
 
 	while [ -z "$GENKEY_CN" ]; do
 		prompt GENKEY_CN "Enter certificate common name:"
@@ -2480,45 +2560,65 @@ mkswu_genkey_sign() {
 		&& rm -f "$pub.tmp" \
 		|| error "Could not rename %s" "$pub"
 
-	if [ -n "$extrakey" ]; then
-		info "Info: Adding %s to config" "$pub"
-		local newcert
-		newcert="${pub#"$CONFIG_DIR"}"
-		if [ "$newcert" != "$pub" ]; then
-			newcert="\$CONFIG_DIR/${newcert#/}"
-		fi
-		printf "%s\n" '' '# extra swupdate key/certificates. SWUs will be signed with all keys' \
-				'# set, remove old ones after updating swupdate.pem on devices' \
-				"PRIVKEY=\"\$PRIVKEY,${newcert%.pem}.key\"" \
-				"PUBKEY=\"\$PUBKEY,$newcert\"" >> "$CONFIG" \
-			|| error "Could not update %s in %s" "NEW_PRIVKEY" "$CONFIG"
-		case "$UPDATE_CERTS" in
-		[Nn]|[Nn][Oo]|[Ff][Aa][Ll][Ss][Ee]|0)
-			warning "UPDATE_CERTS is set to '%s', set it to update swupdate.pem on install" \
-				"$UPDATE_CERTS"
-			;;
-		[Yy]|[Yy][Ee][Ss]|[Tt][Rr][Uu][Ee]|1)
-			warning "UPDATE_CERTS is set to '%s', you probably want to configure an explicit list of certificates instead" \
-				"$UPDATE_CERTS"
-			;;
-		"")
-			printf "%s\n" "# This configures allowed certificates on device, and can be removed" \
-					"# once all devices have been updated once" \
-					"UPDATE_CERTS=$newcert" >> "$CONFIG" \
-				|| error "Could not update %s in %s" "UPDATE_CERTS" "$CONFIG"
-			info "UPDATE_CERTS was updated, after install only this key will be trusted."
-			info "If this is not what you want either unset the value or configure it in %s" \
-				"$CONFIG"
-			;;
-		*)
-			printf "%s\n" "UPDATE_CERTS=\"\$UPDATE_CERTS,$newcert\"" >> "$CONFIG" \
-				|| error "Could not update %s in %s" "UPDATE_CERTS" "$CONFIG"
-			info "UPDATE_CERTS was updated (new key added)"
-			info "Verify the value is correct in %s before updating" \
-				"$CONFIG"
-			;;
-		esac
-	fi
+	local day
+	day=$(date +%Y%m%d)
+	case "$GENKEY_CONFIG_ADD" in
+	multisig_*)
+		info
+		info "Info: Adding %s to config for signing" "$priv"
+		info "New SWUs will not be installable on ABOS older than 4.1!"
+		info "If required modify %s in %s" "PRIVKEY/PUBKEY" "$CONFIG"
+		local newtext
+		# note: backslash needs escaping in sed only for the first character after 'a',
+		# and shell double-quote string need escaping so four backslashes for first \n...
+		newtext="\\\\n# mkswu --genkey ($day)\n"
+		newtext="${newtext}# sign with all keys listed here\n"
+		newtext="${newtext}PRIVKEY=\"$orig_priv,${newcert%.pem}.key\"\n"
+		newtext="${newtext}PUBKEY=\"$orig_pub,$newcert\""
+		sed -i -e "s/^\(PRIVKEY\|PUBKEY\)=/#genkey$day &/" \
+				-e '$a'"$newtext" "$CONFIG" \
+			|| error "Could not update %s in %s" "PRIVKEY/PUBKEY" "$CONFIG"
+		;;
+	oldsig_*)
+		info
+		info "Info: Adding comment in config with %s for signing" "$priv"
+		info "New SWUs will not use the new key until key is updated in %s" "$CONFIG"
+		local newtext
+		# note: comments would be stripped down on config update, so add actual
+		# variables but these are unused
+		newtext="\\\\n# mkswu --genkey ($day)\n"
+		newtext="${newtext}# remove NEW_ prefix to start using new keys for signing\n"
+		newtext="${newtext}NEW_PRIVKEY=\"${newcert%.pem}.key\"\n"
+		newtext="${newtext}NEW_PUBKEY=\"$newcert\""
+		sed -i -e '$a'"$newtext" "$CONFIG" \
+			|| error "Could not update %s in %s" "PRIVKEY/PUBKEY" "$CONFIG"
+		;;
+	esac
+	case "$GENKEY_CONFIG_ADD" in
+	*_installnew)
+		info
+		info "Info: Adding %s to config for install on devices" "$pub"
+		info "After any SWU install only the new key will be trusted"
+		info "If required modify %s in %s" "UPDATE_CERTS" "$CONFIG"
+		local newtext=""
+		newtext="${newtext}# Install certificates below on device\n"
+		newtext="${newtext}UPDATE_CERTS=\"$newcert\""
+		sed -i -e "s/^UPDATE_CERTS=/#genkey$day &/" \
+				-e '$a'"$newtext" "$CONFIG" \
+			|| error "Could not update %s in %s" "UPDATE_CERTS" "$CONFIG"
+		;;
+	*_installboth)
+		info
+		info "Info: Adding %s to config for install on devices" "$pub"
+		info "After any SWU install only the new key will be trusted"
+		info "If required modify %s in %s" "UPDATE_CERTS" "$CONFIG"
+		local newtext=""
+		newtext="${newtext}UPDATE_CERTS=\"$orig_pub,$newcert\""
+		sed -i -e "s/^UPDATE_CERTS=/#genkey$day &/" \
+				-e '$a'"$newtext" "$CONFIG" \
+			|| error "Could not update %s in %s" "UPDATE_CERTS" "$CONFIG"
+		;;
+	esac
 }
 
 mkswu_internal() {
@@ -3230,7 +3330,7 @@ function check_order(image)
 end'
 
 	# mode options
-	local GENKEY_PLAIN="" GENKEY_CN="" GENKEY_ALG=""
+	local GENKEY_PLAIN="" GENKEY_CN="" GENKEY_ALG="" GENKEY_CONFIG_ADD=""
 	local VERSION_BASE=""
 	local SHOW_RAW=""
 	local NOPROMPT=""
@@ -3452,6 +3552,12 @@ local MKSWU_NO_SPECIAL_VERSION_CHECK=1
 			[ "$MODE" = "genkey_sign" ] || error "%s must be passed after %s" "$ARG" "--genkey"
 			[ $# -lt 1 ] && error "%s requires an argument" "$ARG"
 			GENKEY_ALG="$1"
+			SKIP=1
+			;;
+		"--config-add")
+			[ "$MODE" = "genkey_sign" ] || error "%s must be passed after %s" "$ARG" "--genkey"
+			[ $# -lt 1 ] && error "%s requires an argument" "$ARG"
+			GENKEY_CONFIG_ADD="$1"
 			SKIP=1
 			;;
 		"--cn")

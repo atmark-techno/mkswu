@@ -360,7 +360,7 @@ dir="$TESTS_DIR/out/init/.initial_setup" check swdesc swupdate-url
 
 rm -rf "$TESTS_DIR/out/genkey"
 "$MKSWU" --config-dir "$TESTS_DIR/out/genkey" --genkey --cn test --plain
-echo y | "$MKSWU" --config-dir "$TESTS_DIR/out/genkey" --genkey --cn test --plain
+echo y | "$MKSWU" --config-dir "$TESTS_DIR/out/genkey" --genkey --cn test --plain --config-add multisig_installnew
 (
 	CONFIG_DIR="$TESTS_DIR/out/genkey"
 	. ../mkswu.conf.defaults

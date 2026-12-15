@@ -138,6 +138,12 @@ msgstr ""
 msgid "  --plain       do not encrypt signing key (openssl default)"
 msgstr ""
 #: mkswu
+msgid "  --config-add  how to add to config (multisig_installnew, oldsig_installboth"
+msgstr ""
+#: mkswu
+msgid "                or oldsig_installnew; default multisig_installnew)"
+msgstr ""
+#: mkswu
 msgid "%s does not exist"
 msgstr ""
 #: mkswu
@@ -582,7 +588,52 @@ msgstr ""
 msgid "Unsupported algorithm '%s'. Use one of:\\n%s"
 msgstr ""
 #: mkswu
+msgid "--config-add must be one of multisig_installnew, oldsig_installboth or oldsig_installnew"
+msgstr ""
+#: mkswu
 msgid "%s already exists, generate new key pair? [Y/n]"
+msgstr ""
+#: mkswu
+msgid "How should the new key/cert be added to %s?"
+msgstr ""
+#: mkswu
+msgid " 1. Sign SWUs with old and new key, install only new certificate"
+msgstr ""
+#: mkswu
+msgid "    (this requires ABOS 4.1 or newer to install, SWUs generated this"
+msgstr ""
+#: mkswu
+msgid "     way can be installed after transition and old SWUs will no longer"
+msgstr ""
+#: mkswu
+msgid "     be installable immediately)"
+msgstr ""
+#: mkswu
+msgid " 2. Sign SWUs with old key, install both certificates"
+msgstr ""
+#: mkswu
+msgid "    (this still trusts the old certificate so old SWUs can still be"
+msgstr ""
+#: mkswu
+msgid "     installed, after installing SWUs on device another config update"
+msgstr ""
+#: mkswu
+msgid "     is required to use new key and stop trusting the old certificates)"
+msgstr ""
+#: mkswu
+msgid " 3. Sign SWUs with old key, install only new certificate"
+msgstr ""
+#: mkswu
+msgid "    (SWUs will no longer be installable after the next install and another"
+msgstr ""
+#: mkswu
+msgid "     config update is required to start signing with the new key)"
+msgstr ""
+#: mkswu
+msgid " 4. Do nothing"
+msgstr ""
+#: mkswu
+msgid "How should we modify the config? (default 1)"
 msgstr ""
 #: mkswu
 msgid "Enter certificate common name:"
@@ -612,22 +663,25 @@ msgstr ""
 msgid "Generating certificate/key pair failed"
 msgstr ""
 #: mkswu
-msgid "UPDATE_CERTS is set to '%s', set it to update swupdate.pem on install"
+msgid "Info: Adding %s to config for signing"
 msgstr ""
 #: mkswu
-msgid "UPDATE_CERTS is set to '%s', you probably want to configure an explicit list of certificates instead"
+msgid "New SWUs will not be installable on ABOS older than 4.1!"
 msgstr ""
 #: mkswu
-msgid "UPDATE_CERTS was updated, after install only this key will be trusted."
+msgid "If required modify %s in %s"
 msgstr ""
 #: mkswu
-msgid "If this is not what you want either unset the value or configure it in %s"
+msgid "Info: Adding comment in config with %s for signing"
 msgstr ""
 #: mkswu
-msgid "UPDATE_CERTS was updated (new key added)"
+msgid "New SWUs will not use the new key until key is updated in %s"
 msgstr ""
 #: mkswu
-msgid "Verify the value is correct in %s before updating"
+msgid "Info: Adding %s to config for install on devices"
+msgstr ""
+#: mkswu
+msgid "After any SWU install only the new key will be trusted"
 msgstr ""
 #: mkswu
 msgid "Invalid variable name %s"
