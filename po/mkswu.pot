@@ -126,7 +126,7 @@ msgstr ""
 msgid "Signing key options:"
 msgstr ""
 #: mkswu
-msgid "  --key-alg     signing key algorithm, rsa-<size>, ec-<curve>, or ml-dsa-<size>"
+msgid "  --keyalg     signing key algorithm, rsa-<size>, ec-<curve>, or ml-dsa-<size>"
 msgstr ""
 #: mkswu
 msgid "                (example: rsa-4096, ec-secp521r1, ml-dsa-87)"

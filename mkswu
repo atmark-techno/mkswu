@@ -159,7 +159,7 @@ usage() {
 	info "  --out         specify output, will not update config"
 	info "  --noprompt    do not ask questions interactively"
 	info "Signing key options:"
-	info "  --key-alg     signing key algorithm, rsa-<size>, ec-<curve>, or ml-dsa-<size>"
+	info "  --keyalg     signing key algorithm, rsa-<size>, ec-<curve>, or ml-dsa-<size>"
 	info "                (example: rsa-4096, ec-secp521r1, ml-dsa-87)"
 	info "  --cn          common name for key (mandatory if non-interactive)"
 	info "  --plain       do not encrypt signing key (openssl default)"
@@ -3549,7 +3549,7 @@ local MKSWU_NO_SPECIAL_VERSION_CHECK=1
 			[ "$MODE" = "genkey_sign" ] || error "%s must be passed after %s" "$ARG" "--genkey"
 			GENKEY_PLAIN=1
 			;;
-		"--key-alg")
+		"--keyalg")
 			[ "$MODE" = "genkey_sign" ] || error "%s must be passed after %s" "$ARG" "--genkey"
 			[ $# -lt 1 ] && error "%s requires an argument" "$ARG"
 			GENKEY_ALG="$1"
