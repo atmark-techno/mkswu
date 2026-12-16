@@ -2483,14 +2483,15 @@ mkswu_genkey_sign() {
 	if [ "$GENKEY_CONFIG_ADD" = ask ] && [ -z "$NOPROMPT" ]; then
 		info
 		info "How should the new key/cert be added to %s?" "$CONFIG"
-		info " 1. Sign SWUs with old and new key, install only new certificate"
-		info "    (this requires ABOS 4.1 or newer to install, SWUs generated this"
-		info "     way can be installed after transition and old SWUs will no longer"
-		info "     be installable immediately)"
-		info " 2. Sign SWUs with old key, install both certificates"
+		info " 1. Sign SWUs with old key, install both certificates"
 		info "    (this still trusts the old certificate so old SWUs can still be"
 		info "     installed, after installing SWUs on device another config update"
 		info "     is required to use new key and stop trusting the old certificates)"
+		info " 2. Sign SWUs with old and new key, install only new certificate"
+		info "    (old certificate will be removed after any SWU install so existing"
+		info "     SWUs will no longer be installable immediately, but new SWUs can"
+		info "     be installed with either new or old certificate."
+		info "     Note: install requires ABOS 4.1 or newer)"
 		info " 3. Sign SWUs with old key, install only new certificate"
 		info "    (SWUs will no longer be installable after the next install and another"
 		info "     config update is required to start signing with the new key)"
@@ -2499,10 +2500,10 @@ mkswu_genkey_sign() {
 			prompt GENKEY_CONFIG_ADD "How should we modify the config? (default 1)"
 			case "$GENKEY_CONFIG_ADD" in
 			""|1)
-				GENKEY_CONFIG_ADD=multisig_installnew
+				GENKEY_CONFIG_ADD=oldsig_installboth
 				;;
 			2)
-				GENKEY_CONFIG_ADD=oldsig_installboth
+				GENKEY_CONFIG_ADD=multisig_installnew
 				;;
 			3)
 				GENKEY_CONFIG_ADD=oldsig_installnew

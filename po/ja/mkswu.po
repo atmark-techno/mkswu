@@ -799,36 +799,40 @@ msgid "How should the new key/cert be added to %s?"
 msgstr "%s に新しい鍵/証明書をどのように追加しますか？"
 
 #: mkswu
-msgid " 1. Sign SWUs with old and new key, install only new certificate"
-msgstr " 1. 古い鍵と新しい鍵の両方で SWU に署名し、新しい証明書のみをインストールする"
-
-#: mkswu
-msgid "    (this requires ABOS 4.1 or newer to install, SWUs generated this"
-msgstr "    （インストールには ABOS 4.1 以降が必要です。"
-
-#: mkswu
-msgid "     way can be installed after transition and old SWUs will no longer"
-msgstr "      この方法で生成された SWU は移行後もインストール可能になり、"
-
-#: mkswu
-msgid "     be installable immediately)"
-msgstr "      既存の SWU は即座にインストール不可になります）"
-
-#: mkswu
-msgid " 2. Sign SWUs with old key, install both certificates"
-msgstr " 2. 古い鍵で SWU に署名し、両方の証明書をインストールする"
+msgid " 1. Sign SWUs with old key, install both certificates"
+msgstr " 1. 古い鍵で SWU に署名し、両方の証明書をインストールする"
 
 #: mkswu
 msgid "    (this still trusts the old certificate so old SWUs can still be"
-msgstr "    （古い証明書も引き続き信頼されるため、既存の SWU もインストール可能です。"
+msgstr "    （古い証明書も引き続き使用できるため、既存の SWU もインストール可能です。"
 
 #: mkswu
 msgid "     installed, after installing SWUs on device another config update"
-msgstr "      デバイスに SWU をインストールした後、新しい鍵を使用し古い証明書の信頼を"
+msgstr "      デバイスに SWU をインストールした後、新しい鍵を使用し古い証明書の使用を"
 
 #: mkswu
 msgid "     is required to use new key and stop trusting the old certificates)"
-msgstr "      停止するために、再度設定の更新が必要になります）"
+msgstr "      停止するためには、 mkswu.conf の更新が必要になります）"
+
+#: mkswu
+msgid " 2. Sign SWUs with old and new key, install only new certificate"
+msgstr " 2. 古い鍵と新しい鍵の両方で SWU に署名し、新しい証明書のみをインストールする"
+
+#: mkswu
+msgid "    (old certificate will be removed after any SWU install so existing"
+msgstr "    （この方法で生成された SWU をインストールすると、古い証明書が"
+
+#: mkswu
+msgid "     SWUs will no longer be installable immediately, but new SWUs can"
+msgstr "      削除されるので、既存の SWU をインストールできなくなります。"
+
+#: mkswu
+msgid "     be installed with either new or old certificate."
+msgstr "      新たに生成する SWU はどちらでもインストールできます。"
+
+#: mkswu
+msgid "     Note: install requires ABOS 4.1 or newer)"
+msgstr "      ※インストールには ABOS 4.1 以降が必要です。）"
 
 #: mkswu
 msgid " 3. Sign SWUs with old key, install only new certificate"
@@ -840,7 +844,7 @@ msgstr "    （次回のインストール以降、既存の SWU はインスト
 
 #: mkswu
 msgid "     config update is required to start signing with the new key)"
-msgstr "      また、新しい鍵での署名を開始するために、再度設定の更新が必要になります）"
+msgstr "      新しい鍵での署名を開始するためには、 mkswu.conf の更新が必要になります）"
 
 #: mkswu
 msgid " 4. Do nothing"
@@ -888,7 +892,7 @@ msgstr "Info: コンフィグに %s での署名を設定します。"
 
 #: mkswu
 msgid "New SWUs will not be installable on ABOS older than 4.1!"
-msgstr "新規で構築する SWU イメージは ABOS 4.1 より前のバージョンではインストールできません。"
+msgstr "新たに生成する SWU イメージは ABOS 4.1 より前のバージョンではインストールできません。"
 
 #: mkswu
 msgid "If required modify %s in %s"
@@ -900,7 +904,7 @@ msgstr "Info: コンフィグに %s での署名をコメントで追加しま�
 
 #: mkswu
 msgid "New SWUs will not use the new key until key is updated in %s"
-msgstr "新規で構築する SWU イメージは %s を編集するまでに利用されません。"
+msgstr "新たに生成する SWU イメージは %s を編集するまで使用できません。"
 
 #: mkswu
 msgid "Info: Adding %s to config for install on devices"

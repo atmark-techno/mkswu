@@ -600,19 +600,7 @@ msgstr ""
 msgid "How should the new key/cert be added to %s?"
 msgstr ""
 #: mkswu
-msgid " 1. Sign SWUs with old and new key, install only new certificate"
-msgstr ""
-#: mkswu
-msgid "    (this requires ABOS 4.1 or newer to install, SWUs generated this"
-msgstr ""
-#: mkswu
-msgid "     way can be installed after transition and old SWUs will no longer"
-msgstr ""
-#: mkswu
-msgid "     be installable immediately)"
-msgstr ""
-#: mkswu
-msgid " 2. Sign SWUs with old key, install both certificates"
+msgid " 1. Sign SWUs with old key, install both certificates"
 msgstr ""
 #: mkswu
 msgid "    (this still trusts the old certificate so old SWUs can still be"
@@ -622,6 +610,21 @@ msgid "     installed, after installing SWUs on device another config update"
 msgstr ""
 #: mkswu
 msgid "     is required to use new key and stop trusting the old certificates)"
+msgstr ""
+#: mkswu
+msgid " 2. Sign SWUs with old and new key, install only new certificate"
+msgstr ""
+#: mkswu
+msgid "    (old certificate will be removed after any SWU install so existing"
+msgstr ""
+#: mkswu
+msgid "     SWUs will no longer be installable immediately, but new SWUs can"
+msgstr ""
+#: mkswu
+msgid "     be installed with either new or old certificate."
+msgstr ""
+#: mkswu
+msgid "     Note: install requires ABOS 4.1 or newer)"
 msgstr ""
 #: mkswu
 msgid " 3. Sign SWUs with old key, install only new certificate"
