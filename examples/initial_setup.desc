@@ -1,7 +1,7 @@
 # Initial update is done with the onetime public key and no encryption, override used keys
+swdesc_option UPDATE_CERTS="$PUBKEY"
 swdesc_option PRIVKEY="$SCRIPT_DIR/swupdate-onetime-public.key"
 swdesc_option PUBKEY="$SCRIPT_DIR/swupdate-onetime-public.pem"
-swdesc_option UPDATE_CERTS=1
 ORIG_ENCRYPT_KEYFILE="$ENCRYPT_KEYFILE"
 swdesc_option ENCRYPT_KEYFILE=""
 
