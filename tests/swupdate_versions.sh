@@ -96,6 +96,11 @@ test_installed 1.1.1-1.abc 1.1.1-1.b
 test_installed 1.1.1-1.abc 1.1.1-abc
 test_installed 1.1.1-1.abc 1.1.1-1.abc.0
 
+# check mixed alpha/num order
+# (1 is then treated as a string, and ascii order is respected: 1 < A < a)
+test_installed 1-1.1 1-1.a
+test_installed 1-1.A 1-1.a
+
 # versions lower or equal than base
 test_skipped 1 1
 test_skipped 1 1.0
