@@ -1,10 +1,14 @@
-8.6.2
+8.6.3
 =====
 fixes:
 - fix non-fatal error message when generating os upgrade SWUs (base_os post
 upgrade hook is incorrectly considered as compressed with an empty file)
 - fix error check when decompressed-size attribute could not be computed
 - handle 5.10 cip version in examples/major_kernel_upgrade.desc
+
+misc:
+- try to generate /etc/ssh/ssh_host_mldsa44_ed25519_key on OS upgrade if other
+keys exist. This avoids init script regenerating a new key on every boot.
 
   -- 2026-12-21
 
