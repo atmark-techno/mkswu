@@ -1,3 +1,26 @@
+8.6
+===
+fixes:
+- アップデートを中断した後に次のアップデートが「Could not bind-mount swu
+details」(mkdir: can't create directory'/target/var/tmp/scripts-mkswu': File
+exists)で失敗した問題の修正
+- ABOS 4.1 + kernel 5.10: mkfs.btrfs時にblock-group-tree機能無効化
+
+misc:
+- improve network_settings.desc example
+- apk-wrapper support for ABOS 4.1 apk key
+
+features:
+- mkswu --genkey improvements:
+  - change default to secp384r1
+  - allow selecting different ecc curve or rsa or ml-dsa (openssl 3.5+)
+  - allow signing with multiple keys at the same time
+  - allow using a different UPDATE_CERTS list than certificates listed in
+    PUBKEYS
+  - allow specifying key output path programmatically
+
+  -- 2026-12-21
+
 8.5
 ===
 fixes:
