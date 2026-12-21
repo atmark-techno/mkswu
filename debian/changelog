@@ -1,14 +1,8 @@
-mkswu (8.6.1) experimental; urgency=medium
+mkswu (8.6.2) experimental; urgency=medium
 
   * upstream update (see changelog)
 
- -- Dominique Martinet <dominique.martinet@atmark-techno.com>  Mon, 21 Dec 2026 14:57:53 +0900
-
-mkswu (8.6) experimental; urgency=medium
-
-  * upstream update (see changelog)
-
- -- Dominique Martinet <dominique.martinet@atmark-techno.com>  Mon, 21 Dec 2026 10:21:35 +0900
+ -- Dominique Martinet <dominique.martinet@atmark-techno.com>  Mon, 21 Dec 2026 15:45:29 +0900
 
 mkswu (8.5) experimental; urgency=medium
 

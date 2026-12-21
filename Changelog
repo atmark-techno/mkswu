@@ -1,11 +1,12 @@
-8.6.1
+8.6.2
 =====
 fixes:
 - fix non-fatal error message when generating os upgrade SWUs (base_os post
 upgrade hook is incorrectly considered as compressed with an empty file)
 - fix error check when decompressed-size attribute could not be computed
+- handle 5.10 cip version in examples/major_kernel_upgrade.desc
 
- -- 2026-12-21
+  -- 2026-12-21
 
 8.6
 ===
