@@ -1285,6 +1285,7 @@ swdesc_tar() {
 	if [ "$MKSWU_component_baseos_seen" = archive ]; then
 		MKSWU_component_baseos_seen="done"
 		MKSWU_hide_from_show=1 \
+		MKSWU_file="post_rootfs_baseos.sh" \
 			swdesc_command_nochroot --description "base_os post fixups" \
 				'${TMPDIR:-/var/tmp}/scripts-mkswu/post_rootfs_baseos.sh'
 	fi
