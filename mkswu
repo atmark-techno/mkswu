@@ -473,12 +473,12 @@ write_entry_stdout() {
 				*.gz)
 					compress=zlib
 					decompressed_size=$(gzip -d < "$file_src" | wc -c)
-					[ -n "$decompressed_size" ] || error "Could not get '%s' file size" "$file_src"
+					[ "$decompressed_size" = 0 ] && error "Could not get '%s' file size" "$file_src"
 					;;
 				*.zst)
 					compress=zstd
 					decompressed_size=$(zstd -d < "$file_src" | wc -c)
-					[ -n "$decompressed_size" ] || error "Could not get '%s' file size" "$file_src"
+					[ "$decompressed_size" = 0 ] && error "Could not get '%s' file size" "$file_src"
 					;;
 				*) compress="";;
 				esac
@@ -494,7 +494,7 @@ write_entry_stdout() {
 		*.zst)
 			compress=zstd
 			decompressed_size=$(zstd -d < "$file" | wc -c)
-			[ -n "$decompressed_size" ] || error "Could not get '%s' file size" "$file"
+			[ "$decompressed_size" = 0 ] && error "Could not get '%s' file size" "$file"
 			;;
 		*)
 			# do not compress files < 128 bytes
