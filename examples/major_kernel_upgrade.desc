@@ -71,6 +71,13 @@ case "$version" in
 	error "Found kernel version $version in linux-apk, but $kernel_version was requested. Run again"
 	;;
 esac
+case "$version" in
+*-cip*)
+	# 5.10.276-cip81-0 -> 5.10.276-81.at.0
+	tmp=${version%-*}
+	version=${version%%-*}-${tmp#*-cip}.at.${version##*-}
+	;;
+esac
 swdesc_option version="$version"
 
 # check ABOS version by looking for switch-kernel command
