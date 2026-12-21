@@ -28,7 +28,8 @@ lang: ja-JP
 
 * [Nothing to do: アップデート内容がすでにインストールされている場合](#nothing_to_do)
   * `ERROR : /!\ Nothing to do -- failing on purpose to save bandwidth`
-* [Signature verification failed: 署名確認が失敗する場合](#sign_fail)
+* [Authentication of all signatures failed: 署名確認が失敗する場合](#sign_fail)
+  * `ERROR : Authentication of all signatures failed`
   * `ERROR : Signature verification failed`
 * [ZSTD\_decompressStream failed: ZSTD 圧縮が展開できない場合](#bad_enc)
   * `ERROR : ZSTD_decompressStream failed: Unknown frame descriptor`
@@ -89,18 +90,25 @@ SWUイメージにはバージョンが記載されており、一つのバー�
 * Armadillo にインストールされているバージョンは `/etc/sw-versions` ファイルに保存されています。このファイルのバージョンを下げるか削除してもインストール可能になりますが、この方法は推奨しません。
 
 
-## Signature verification failed: 署名確認が失敗する場合 [↑](#index) {#sign_fail}
+## Authentication of all signatures failed: 署名確認が失敗する場合 [↑](#index) {#sign_fail}
 
 ### エラー発生時の/var/log/messagesの内容
 
-````
+```
 armadillo:~# grep swupdate /var/log/messages
+# ABOS 4.1 以降の場合
+Dec 21 14:56:59 armadillo user.info swupdate: START Software Update started !
+Dec 21 14:56:59 armadillo user.err swupdate: FAILURE ERROR : Authentication of all signatures failed
+Dec 21 14:56:59 armadillo user.err swupdate: FAILURE ERROR : Compatible SW not found
+Dec 21 14:56:59 armadillo user.err swupdate: FATAL_FAILURE Error happened. Not installing ...
+Dec 21 14:56:59 armadillo user.info swupdate: IDLE Waiting for requests...
+# ABOS 3.16 ~ 4.0 の場合
 Apr  4 11:25:24 armadillo user.info swupdate: START Software Update started !
 Apr  4 11:25:24 armadillo user.err swupdate: FAILURE ERROR : Signature verification failed
 Apr  4 11:25:24 armadillo user.err swupdate: FAILURE ERROR : Compatible SW not found
 Apr  4 11:25:24 armadillo user.err swupdate: FATAL_FAILURE Image invalid or corrupted. Not installing ...
 Apr  4 11:25:24 armadillo user.info swupdate: IDLE Waiting for requests...
-````
+```
 
 ### エラーの概要
 

@@ -24,7 +24,8 @@ Each item below contains an example of the full log message and an explanation o
 
 * [Nothing to do](#nothing_to_do)
   * `ERROR : /!\ Nothing to do -- failing on purpose to save bandwidth`
-* [Signature verification failed](#sign_fail)
+* [Authentication of all signatures failed](#sign_fail)
+  * `ERROR : Authentication of all signatures failed`
   * `ERROR : Signature verification failed`
 * [ZSTD\_decompressStream failed](#bad_enc)
   * `ERROR : ZSTD_decompressStream failed: Unknown frame descriptor`
@@ -84,18 +85,25 @@ If using `swdesc_option version=...` this can be automated with `mkswu --update-
 
 * Modify the local `/etc/sw-versions` file on armadillo to remove or downgrade the version you would like to reinstall. This is not recommended.
 
-## Signature verification failed [↑](#index) {#sign_fail}
+## Authentication of all signatures failed [↑](#index) {#sign_fail}
 
 ### Full log messages
 
-````
+```
 armadillo:~# grep swupdate /var/log/messages
+# on ABOS 4.1+
+Dec 21 14:56:59 armadillo user.info swupdate: START Software Update started !
+Dec 21 14:56:59 armadillo user.err swupdate: FAILURE ERROR : Authentication of all signatures failed
+Dec 21 14:56:59 armadillo user.err swupdate: FAILURE ERROR : Compatible SW not found
+Dec 21 14:56:59 armadillo user.err swupdate: FATAL_FAILURE Error happened. Not installing ...
+Dec 21 14:56:59 armadillo user.info swupdate: IDLE Waiting for requests...
+# on ABOS 3.16 ~ 4.0
 Apr  4 11:25:24 armadillo user.info swupdate: START Software Update started !
 Apr  4 11:25:24 armadillo user.err swupdate: FAILURE ERROR : Signature verification failed
 Apr  4 11:25:24 armadillo user.err swupdate: FAILURE ERROR : Compatible SW not found
 Apr  4 11:25:24 armadillo user.err swupdate: FATAL_FAILURE Image invalid or corrupted. Not installing ...
 Apr  4 11:25:24 armadillo user.info swupdate: IDLE Waiting for requests...
-````
+```
 
 ### Cause of error
 
