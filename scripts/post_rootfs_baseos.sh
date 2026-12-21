@@ -341,6 +341,13 @@ EOF
 		sed -i -e "s/$match/$new/" "$file" \
 			|| error "Could not update ${file#/target} EC25 rule"
 	fi
+
+	# ABOS 4.1 / openssh 10.6 generates a new key, generate here if only old exists
+	if ! [ -e /target/etc/ssh/ssh_host_mldsa44_ed25519_key ] && [ -e /target/etc/ssh/ssh_host_ecdsa_key ]; then
+		# we need to run the target's ssh-keygen...
+		stdout_info podman run --network none --rm --rootfs /target ssh-keygen -A \
+			|| error "Could not generate new ssh host key"
+	fi
 }
 
 baseos_upgrade() {
