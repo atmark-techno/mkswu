@@ -1,14 +1,25 @@
+8.6.1
+=====
+fixes:
+- fix non-fatal error message when generating os upgrade SWUs (base_os post
+upgrade hook is incorrectly considered as compressed with an empty file)
+- fix error check when decompressed-size attribute could not be computed
+
+ -- 2026-12-21
+
 8.6
 ===
 fixes:
-- アップデートを中断した後に次のアップデートが「Could not bind-mount swu
-details」(mkdir: can't create directory'/target/var/tmp/scripts-mkswu': File
-exists)で失敗した問題の修正
-- ABOS 4.1 + kernel 5.10: mkfs.btrfs時にblock-group-tree機能無効化
+- fix the following error when installing SWU after interrupted update:
+"Could not bind-mount swu details" (mkdir: can't create directory
+'/target/var/tmp/scripts-mkswu': File exists)
+- ABOS 4.1 + kernel 5.10: disable block-group-tree at mkfs.btrfs time
 
 misc:
 - improve network_settings.desc example
 - apk-wrapper support for ABOS 4.1 apk key
+- add decompressed-size attribute in SWU metadata, this can allow swupdate to
+check size is valid.
 
 features:
 - mkswu --genkey improvements:
